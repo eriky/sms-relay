@@ -1,0 +1,237 @@
+package dev.thedutch.smsrelay
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+
+data class Chat(
+    val key: String,
+    val name: String,
+    val source: String,
+    val group: Boolean,
+    val allowed: Boolean,
+    val lastTime: Long,
+    val lastText: String,
+    /** True for an app as a whole, false for one conversation inside a messaging app. */
+    val app: Boolean = false,
+    /** Notifications that contain one of these texts are not forwarded. */
+    val filters: List<String> = emptyList(),
+)
+
+data class LogEntry(
+    val id: Long,
+    val at: Long,
+    val source: String,
+    val chat: String,
+    val sender: String,
+    val text: String,
+    val outcome: Outcome,
+    val detail: String,
+    /** The whitelist entry this came from, or empty when there is none (a missed call). */
+    val key: String = "",
+)
+
+/** Everything the app remembers, kept in one SharedPreferences file. */
+class Store private constructor(context: Context) {
+    val prefs: SharedPreferences =
+        context.getSharedPreferences("forwarder", Context.MODE_PRIVATE)
+
+    var number: String
+        get() = prefs.getString("number", "") ?: ""
+        set(value) = prefs.edit().putString("number", value.trim()).apply()
+
+    var dailyLimit: Int
+        get() = prefs.getInt("limit", DEFAULT_LIMIT)
+        set(value) = prefs.edit().putInt("limit", value.coerceAtLeast(0)).apply()
+
+    var enabled: Boolean
+        get() = prefs.getBoolean("enabled", true)
+        set(value) = prefs.edit().putBoolean("enabled", value).apply()
+
+    /** Whether missed calls are forwarded, and the time of the last one already handled. */
+    var missedCalls: Boolean
+        get() = prefs.getBoolean("missed_calls", false)
+        set(value) = prefs.edit().putBoolean("missed_calls", value).apply()
+
+    var callsSeenUntil: Long
+        get() = prefs.getLong("calls_seen_until", 0)
+        set(value) = prefs.edit().putLong("calls_seen_until", value).apply()
+
+    // --- daily counter ---
+
+    @Synchronized
+    fun sentToday(): Int =
+        if (prefs.getString("count_day", "") == today()) prefs.getInt("count", 0) else 0
+
+    @Synchronized
+    fun countSms() {
+        prefs.edit().putString("count_day", today()).putInt("count", sentToday() + 1).apply()
+    }
+
+    private fun today(): String = LocalDate.now().toString()
+
+    // --- chats seen so far ---
+
+    @Synchronized
+    fun chats(): List<Chat> {
+        val all = JSONObject(prefs.getString("chats", "{}") ?: "{}")
+        return all.keys().asSequence().map { key ->
+            val o = all.getJSONObject(key)
+            Chat(
+                key = key,
+                name = o.optString("name"),
+                source = o.optString("source"),
+                group = o.optBoolean("group"),
+                allowed = o.optBoolean("allowed"),
+                lastTime = o.optLong("lastTime"),
+                lastText = o.optString("lastText"),
+                app = o.optBoolean("app"),
+                filters = o.optJSONArray("filters")
+                    ?.let { f -> (0 until f.length()).map { f.optString(it) } }.orEmpty(),
+            )
+        }.sortedByDescending { it.lastTime }.toList()
+    }
+
+    @Synchronized
+    fun chat(key: String): Chat? = chats().firstOrNull { it.key == key }
+
+    @Synchronized
+    fun saveChat(chat: Chat) {
+        val all = JSONObject(prefs.getString("chats", "{}") ?: "{}")
+        all.put(
+            chat.key,
+            JSONObject()
+                .put("name", chat.name)
+                .put("source", chat.source)
+                .put("group", chat.group)
+                .put("allowed", chat.allowed)
+                .put("lastTime", chat.lastTime)
+                .put("lastText", chat.lastText)
+                .put("app", chat.app)
+                .put("filters", JSONArray(chat.filters)),
+        )
+        prefs.edit().putString("chats", all.toString()).apply()
+    }
+
+    @Synchronized
+    fun setAllowed(key: String, allowed: Boolean) {
+        chat(key)?.let { saveChat(it.copy(allowed = allowed)) }
+    }
+
+    @Synchronized
+    fun addFilter(key: String, filter: String) {
+        val text = filter.trim()
+        val chat = chat(key) ?: return
+        if (text.isEmpty() || chat.filters.any { it.equals(text, ignoreCase = true) }) return
+        saveChat(chat.copy(filters = chat.filters + text))
+    }
+
+    @Synchronized
+    fun removeFilter(key: String, filter: String) {
+        chat(key)?.let { saveChat(it.copy(filters = it.filters - filter)) }
+    }
+
+    @Synchronized
+    fun forgetChats() {
+        prefs.edit().remove("chats").apply()
+    }
+
+    // --- hidden apps: package name to the app's name ---
+
+    @Synchronized
+    fun hidden(): Map<String, String> {
+        val all = JSONObject(prefs.getString("hidden", "{}") ?: "{}")
+        return all.keys().asSequence().associateWith { all.optString(it) }
+    }
+
+    @Synchronized
+    fun hideApp(pkg: String, name: String) {
+        val all = JSONObject(prefs.getString("hidden", "{}") ?: "{}").put(pkg, name)
+        prefs.edit().putString("hidden", all.toString()).apply()
+    }
+
+    @Synchronized
+    fun showApp(pkg: String) {
+        val all = JSONObject(prefs.getString("hidden", "{}") ?: "{}")
+        all.remove(pkg)
+        prefs.edit().putString("hidden", all.toString()).apply()
+    }
+
+    // --- log of recent messages, newest first ---
+
+    @Synchronized
+    fun log(): List<LogEntry> {
+        val arr = JSONArray(prefs.getString("log", "[]") ?: "[]")
+        return (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            LogEntry(
+                id = o.optLong("id"),
+                at = o.optLong("at"),
+                source = o.optString("source"),
+                chat = o.optString("chat"),
+                sender = o.optString("sender"),
+                text = o.optString("text"),
+                outcome = runCatching { Outcome.valueOf(o.optString("outcome")) }
+                    .getOrDefault(Outcome.FAILED),
+                detail = o.optString("detail"),
+                key = o.optString("key"),
+            )
+        }
+    }
+
+    @Synchronized
+    fun addLog(entry: LogEntry) {
+        saveLog((listOf(entry) + log()).take(MAX_LOG))
+    }
+
+    @Synchronized
+    fun setOutcome(id: Long, outcome: Outcome, detail: String = "") {
+        saveLog(log().map { if (it.id == id) it.copy(outcome = outcome, detail = detail) else it })
+    }
+
+    @Synchronized
+    fun clearLog() {
+        prefs.edit().remove("log").apply()
+    }
+
+    @Synchronized
+    fun nextId(): Long {
+        val id = prefs.getLong("next_id", 1)
+        prefs.edit().putLong("next_id", id + 1).apply()
+        return id
+    }
+
+    private fun saveLog(entries: List<LogEntry>) {
+        val arr = JSONArray()
+        for (e in entries) {
+            arr.put(
+                JSONObject()
+                    .put("id", e.id)
+                    .put("at", e.at)
+                    .put("source", e.source)
+                    .put("chat", e.chat)
+                    .put("sender", e.sender)
+                    .put("text", e.text)
+                    .put("outcome", e.outcome.name)
+                    .put("detail", e.detail)
+                    .put("key", e.key),
+            )
+        }
+        prefs.edit().putString("log", arr.toString()).apply()
+    }
+
+    companion object {
+        const val DEFAULT_LIMIT = 5
+        private const val MAX_LOG = 200
+
+        @Volatile
+        private var instance: Store? = null
+
+        fun get(context: Context): Store =
+            instance ?: synchronized(this) {
+                instance ?: Store(context.applicationContext).also { instance = it }
+            }
+    }
+}

@@ -1,0 +1,99 @@
+<resources>
+    <string name="hero_label">Doorsturen</string>
+    <string name="state_on">Aan</string>
+    <string name="state_paused">Gepauzeerd</string>
+    <string name="state_limit">Limiet bereikt</string>
+    <string name="count_on">%1$d van %2$d sms\'jes verstuurd vandaag</string>
+    <string name="count_paused">Tik om aan te zetten · %1$d van %2$d sms\'jes verstuurd vandaag</string>
+    <string name="count_limit">%1$d van %2$d sms\'jes verstuurd vandaag. Morgen gaat het doorsturen weer verder.</string>
+    <string name="count_no_number">Vul hieronder een nummer in om te beginnen</string>
+
+    <string name="access_needed">Deze app leest de meldingen van je andere apps. Geef toegang tot meldingen om te beginnen.</string>
+    <string name="grant_access">Toegang tot meldingen geven</string>
+    <string name="sms_needed">Geef deze app toestemming om sms\'jes te versturen, anders kan er niets worden doorgestuurd.</string>
+    <string name="grant_sms">Sms versturen toestaan</string>
+
+    <string name="number_label">Sms sturen naar</string>
+    <string name="save">Opslaan</string>
+    <string name="limit_label">Daglimiet</string>
+    <string name="limit_unit">sms per dag</string>
+    <string name="limit_less">Daglimiet verlagen</string>
+    <string name="limit_more">Daglimiet verhogen</string>
+
+    <string name="also_label">Ook doorsturen</string>
+    <string name="calls_title">Gemiste oproepen</string>
+    <string name="calls_hint">Stuurt de naam en het nummer van de beller, zodat je kunt terugbellen.</string>
+    <string name="missed_call_text">Gemiste oproep om %1$s %2$s</string>
+    <string name="private_number">Anoniem nummer</string>
+    <string name="sms_missed_call">[Oproep] Gemiste oproep om %1$s van %2$s</string>
+    <string name="sms_private_number">een anoniem nummer</string>
+
+    <string name="tile_label">Doorsturen naar sms</string>
+    <string name="tile_on">Aan · %1$d van %2$d vandaag</string>
+    <string name="tile_off">Gepauzeerd</string>
+    <string name="add_tile">Aan/uit-tegel toevoegen aan Snelle instellingen</string>
+
+    <string name="chats_title">Toegestaan</string>
+    <string name="chats_hint">Alleen de apps en chats die je aanzet, worden doorgestuurd. Houd er een ingedrukt om een deel weg te filteren of de app te verbergen.</string>
+    <string name="chats_count">%1$d van %2$d aan</string>
+    <string name="no_chats">Nog niets. Elke app of chat verschijnt hier na de eerste melding.</string>
+    <string name="app_meta">App · %1$s</string>
+    <string name="filters_line">Filtert weg: %1$s</string>
+    <string name="kind_group">groep</string>
+    <string name="kind_person">chat</string>
+
+    <string name="log_title">Geschiedenis</string>
+    <string name="tab_forward">Doorsturen</string>
+    <string name="tab_whitelist">Toegestaan</string>
+    <string name="tab_history">Geschiedenis</string>
+    <string name="no_log">Nog niets. Elke melding die deze app ziet, staat hier met wat ermee gebeurd is. Tik op een melding om soortgelijke weg te filteren.</string>
+    <string name="clear_log">Wissen</string>
+
+    <string name="search_hint">Apps en chats zoeken</string>
+    <string name="search_log_hint">Geschiedenis doorzoeken</string>
+    <string name="no_match">Niets gevonden.</string>
+    <plurals name="more_chats">
+        <item quantity="one">Nog 1 app tonen die uit staat</item>
+        <item quantity="other">Nog %1$d apps tonen die uit staan</item>
+    </plurals>
+    <string name="more_log">Meer tonen</string>
+    <string name="log_all">Alles</string>
+    <string name="log_on">Toegestaan</string>
+    <string name="log_sent">Verstuurd</string>
+
+    <plurals name="group_meta">
+        <item quantity="one">1 chat · %2$d aan</item>
+        <item quantity="other">%1$d chats · %2$d aan</item>
+    </plurals>
+    <string name="other_notifications">Overige meldingen</string>
+    <string name="group_open">Alles tonen</string>
+    <string name="group_close">Minder tonen</string>
+    <string name="hide_app">App verbergen</string>
+    <string name="hide_title">%1$s verbergen?</string>
+    <string name="hide_explain">De meldingen worden dan niet meer getoond, bewaard of doorgestuurd. Je haalt de app terug via Verborgen apps, op het tabblad Toegestaan.</string>
+    <string name="hide_done">%1$s is verborgen. Haal de app terug via Verborgen apps, op het tabblad Toegestaan.</string>
+    <string name="hidden_apps">Verborgen apps: %1$d</string>
+    <string name="hidden_title">Tik op een app om hem weer te tonen</string>
+
+    <string name="filter_title">Wegfilteren</string>
+    <string name="filter_explain">Meldingen van %1$s met deze tekst worden niet doorgestuurd.</string>
+    <string name="filter_hint">Tekst om weg te filteren</string>
+    <string name="filter_words">Tik op een woord om het te gebruiken</string>
+    <string name="filter_current">Nu weggefilterd · tik om te verwijderen</string>
+    <string name="filter_add">Wegfilteren</string>
+    <string name="close">Sluiten</string>
+
+    <string name="outcome_sending">Versturen</string>
+    <string name="outcome_sent">Verstuurd</string>
+    <string name="outcome_failed">Mislukt</string>
+    <string name="outcome_not_allowed">Niet toegestaan</string>
+    <string name="outcome_filtered">Weggefilterd</string>
+    <string name="outcome_limit">Daglimiet bereikt</string>
+    <string name="outcome_no_number">Geen nummer ingesteld</string>
+    <string name="outcome_paused">Doorsturen staat uit</string>
+    <string name="outcome_no_permission">Geen toestemming voor sms</string>
+    <string name="fail_no_service">Geen mobiel netwerk</string>
+    <string name="fail_radio_off">Mobiel netwerk staat uit</string>
+    <string name="fail_limit">De eigen sms-limiet van Android is bereikt</string>
+    <string name="fail_other">De telefoon kon het niet versturen (code %1$s)</string>
+</resources>

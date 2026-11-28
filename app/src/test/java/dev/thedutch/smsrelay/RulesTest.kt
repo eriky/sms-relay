@@ -1,0 +1,147 @@
+package dev.thedutch.smsrelay
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class RulesTest {
+    private fun reason(
+        enabled: Boolean = true,
+        allowed: Boolean = true,
+        number: String = "+31600000000",
+        sentToday: Int = 0,
+        dailyLimit: Int = 5,
+    ) = Rules.blockReason(enabled, allowed, number, sentToday, dailyLimit)
+
+    @Test
+    fun sendsWhenEverythingIsInOrder() {
+        assertNull(reason())
+        assertNull(reason(sentToday = 4))
+    }
+
+    @Test
+    fun blocksChatsThatAreNotOnTheWhitelist() {
+        assertEquals(Outcome.NOT_ALLOWED, reason(allowed = false))
+        // The whitelist is reported first: it is the reason the user can act on per chat.
+        assertEquals(Outcome.NOT_ALLOWED, reason(allowed = false, enabled = false, number = ""))
+    }
+
+    @Test
+    fun blocksWhenPausedOrWithoutNumber() {
+        assertEquals(Outcome.PAUSED, reason(enabled = false))
+        assertEquals(Outcome.NO_NUMBER, reason(number = "  "))
+    }
+
+    @Test
+    fun stopsAtTheDailyLimit() {
+        assertEquals(Outcome.LIMIT_REACHED, reason(sentToday = 5))
+        assertEquals(Outcome.LIMIT_REACHED, reason(sentToday = 9))
+        assertEquals(Outcome.LIMIT_REACHED, reason(dailyLimit = 0))
+    }
+
+    @Test
+    fun stripsTheUnreadCountFromATitle() {
+        assertEquals("Family", Rules.cleanTitle("Family (3 messages)"))
+        assertEquals("Family", Rules.cleanTitle("Family (12 berichten)"))
+        assertEquals("Team (Utrecht)", Rules.cleanTitle("Team (Utrecht)"))
+        assertEquals("Anna", Rules.cleanTitle(" Anna "))
+    }
+
+    @Test
+    fun namesTheSenderOnlyInGroups() {
+        assertEquals(
+            "[WhatsApp] Family / Anna: Dinner at six",
+            Rules.smsBody("WhatsApp", "Family", true, "Anna", "Dinner at six"),
+        )
+        assertEquals(
+            "[Signal] Anna: Dinner at six",
+            Rules.smsBody("Signal", "Anna", false, "Anna", "Dinner at six"),
+        )
+    }
+
+    @Test
+    fun shortensNamesToFirstNameAndInitial() {
+        assertEquals("Anna V.", Rules.shortName("Anna Visser"))
+        assertEquals("Anna d.V.", Rules.shortName("Anna de Vries"))
+        assertEquals("Jan v.d.B.", Rules.shortName("  Jan van den   Berg "))
+        assertEquals("Maria G.L.", Rules.shortName("Maria Garcia Lopez"))
+        assertEquals("Anna", Rules.shortName("Anna"))
+        assertEquals("Anna", Rules.shortName("Anna \u2764\uFE0F"))
+        assertEquals("Anna V.", Rules.shortName("Anna Visser \uD83C\uDF89"))
+    }
+
+    @Test
+    fun keepsOnlyTheEndOfAPhoneNumber() {
+        assertEquals("...5678", Rules.shortName("+31 6 1234 5678"))
+        assertEquals("...5678", Rules.shortName("0612345678"))
+    }
+
+    @Test
+    fun shortensPeopleButNotGroupTitlesInTheSms() {
+        assertEquals(
+            "[WhatsApp] Family Visser / Anna V.: Hi",
+            Rules.smsBody("WhatsApp", "Family Visser", true, "Anna Visser", "Hi"),
+        )
+        assertEquals(
+            "[Signal] Anna V.: Hi",
+            Rules.smsBody("Signal", "Anna Visser", false, "Anna Visser", "Hi"),
+        )
+    }
+
+    @Test
+    fun filtersOnTextInTitleOrBodyIgnoringCase() {
+        val filters = listOf("nieuwsbrief", "Reclame ")
+        assertEquals("nieuwsbrief", Rules.filterHit(filters, "School", "De Nieuwsbrief van week 12"))
+        assertEquals("Reclame ", Rules.filterHit(filters, "RECLAME", "Nu korting"))
+        assertNull(Rules.filterHit(filters, "School", "Juf Anna is ziek"))
+        assertNull(Rules.filterHit(emptyList(), "School", "Nieuwsbrief"))
+        assertNull(Rules.filterHit(listOf(" "), "School", "Nieuwsbrief"))
+        // A filter wins over everything except the whitelist.
+        assertEquals(Outcome.FILTERED, Rules.blockReason(false, true, "", 9, 5, filtered = true))
+        assertEquals(Outcome.NOT_ALLOWED, Rules.blockReason(true, false, "+316", 0, 5, filtered = true))
+    }
+
+    @Test
+    fun offersTheLongerWordsOfANotificationOnce() {
+        assertEquals(
+            listOf("School", "Nieuwsbrief", "week", "staat", "klaar"),
+            Rules.filterWords("School: Nieuwsbrief week 12 staat klaar, de nieuwsbrief!"),
+        )
+    }
+
+    @Test
+    fun appNotificationCarriesAppTitleAndText() {
+        assertEquals("[School] Rooster: Les 3 vervalt", Rules.appBody("School", "Rooster", "Les 3 vervalt"))
+        assertEquals("[School] Les 3 vervalt", Rules.appBody("School", "", "Les 3 vervalt"))
+    }
+
+    @Test
+    fun findsTheAppBehindAWhitelistKey() {
+        assertEquals("nl.school.app", Rules.packageOf("app:nl.school.app"))
+        assertEquals("com.whatsapp", Rules.packageOf("com.whatsapp:31612345678@s.whatsapp.net"))
+        assertEquals("", Rules.packageOf(""))
+    }
+
+    @Test
+    fun missedCallKeepsTheFullNumberToCallBack() {
+        assertEquals(
+            "[Call] Missed call 14:02 from Anna V. +31612345678",
+            Rules.missedCallBody("Anna Visser", "+31612345678", "14:02"),
+        )
+        assertEquals(
+            "[Call] Missed call 14:02 from +31612345678",
+            Rules.missedCallBody("", "+31612345678", "14:02"),
+        )
+        assertEquals(
+            "[Call] Missed call 14:02 from a private number",
+            Rules.missedCallBody("", "", "14:02"),
+        )
+        assertEquals(
+            "[Oproep] Gemiste oproep om 14:02 van Anna V. +31612345678",
+            Rules.missedCallBody(
+                "Anna Visser", "+31612345678", "14:02",
+                "[Oproep] Gemiste oproep om %1\$s van %2\$s", "een anoniem nummer",
+            ),
+        )
+    }
+}

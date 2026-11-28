@@ -1,0 +1,106 @@
+package dev.thedutch.smsrelay
+
+/** What happened to one incoming message. Stored by name in the log; the screen shows a label. */
+enum class Outcome {
+    SENDING,
+    SENT,
+    FAILED,
+    NOT_ALLOWED,
+    FILTERED,
+    LIMIT_REACHED,
+    NO_NUMBER,
+    PAUSED,
+    NO_PERMISSION,
+}
+
+/** Plain logic with no Android types, so it runs in unit tests. */
+object Rules {
+    /** Returns why a message is not forwarded, or null when it should be sent. */
+    fun blockReason(
+        enabled: Boolean,
+        allowed: Boolean,
+        number: String,
+        sentToday: Int,
+        dailyLimit: Int,
+        filtered: Boolean = false,
+    ): Outcome? = when {
+        !allowed -> Outcome.NOT_ALLOWED
+        filtered -> Outcome.FILTERED
+        !enabled -> Outcome.PAUSED
+        number.isBlank() -> Outcome.NO_NUMBER
+        sentToday >= dailyLimit -> Outcome.LIMIT_REACHED
+        else -> null
+    }
+
+    private val unreadSuffix = Regex("""\s*\(\d+ [^()]*\)$""")
+
+    /** WhatsApp can append an unread count to a title: "Family (3 messages)". */
+    fun cleanTitle(title: String): String = title.replace(unreadSuffix, "").trim()
+
+    /**
+     * Shortens a person's name for the SMS, which travels unencrypted: the first name in full
+     * and only the initial of every name after it. "Anna Visser" becomes "Anna V." and
+     * "Jan van den Berg" becomes "Jan v.d.B."
+     * A phone number, shown when the sender is not a contact, keeps only its last four digits.
+     * Only plain characters are added: anything else would cut an SMS from 160 to 70 characters.
+     */
+    fun shortName(name: String): String {
+        val trimmed = name.trim()
+        val digits = trimmed.filter { it.isDigit() }
+        if (digits.length >= 6 && trimmed.none { it.isLetter() }) return "..." + digits.takeLast(4)
+
+        val words = trimmed.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        // Words that are not a name, such as an emoji, are left out.
+        val initials = words.drop(1).filter { it.first().isLetter() }.joinToString("") { "${it.first()}." }
+        return if (initials.isEmpty()) words.firstOrNull().orEmpty() else "${words.first()} $initials"
+    }
+
+    /** People's names are shortened; a group's title is not a person's name and stays as it is. */
+    fun smsBody(tag: String, chat: String, group: Boolean, sender: String, text: String): String {
+        val from = when {
+            !group -> shortName(chat)
+            sender.isNotBlank() && sender != chat -> "$chat / ${shortName(sender)}"
+            else -> chat
+        }
+        return "[$tag] $from: $text"
+    }
+
+    /** A notification from an app that is not a chat: the app's name, then the title and text. */
+    fun appBody(app: String, title: String, text: String): String =
+        if (title.isBlank() || title == text) "[$app] $text" else "[$app] $title: $text"
+
+    /** Returns the first filter found in the title or text, ignoring case, or null. */
+    fun filterHit(filters: List<String>, title: String, text: String): String? =
+        filters.firstOrNull { it.isNotBlank() && "$title\n$text".contains(it.trim(), ignoreCase = true) }
+
+    /** The package of the app behind a whitelist key: "app:<package>" or "<package>:<chat id>". */
+    fun packageOf(key: String): String =
+        if (key.startsWith("app:")) key.removePrefix("app:") else key.substringBefore(':', "")
+
+    private val notWord = Regex("""[^\p{L}\p{N}]+""")
+
+    /** The words of an earlier notification that are worth offering as a filter. */
+    fun filterWords(sample: String): List<String> =
+        sample.split(notWord)
+            .filter { it.length >= MIN_WORD }
+            .distinctBy { it.lowercase() }
+            .take(MAX_WORDS)
+
+    private const val MIN_WORD = 4
+    private const val MAX_WORDS = 24
+
+    /**
+     * The number is sent in full, unlike in chat messages: it is what you need to call back
+     * from a phone that may not have the caller in its contacts.
+     */
+    fun missedCallBody(
+        name: String,
+        number: String,
+        time: String,
+        template: String = "[Call] Missed call %1\$s from %2\$s",
+        privateNumber: String = "a private number",
+    ): String {
+        val who = listOf(shortName(name), number).filter { it.isNotBlank() }.joinToString(" ")
+        return template.format(time, who.ifBlank { privateNumber })
+    }
+}

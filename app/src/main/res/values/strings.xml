@@ -1,0 +1,110 @@
+<resources>
+    <!-- A name, the same in every language: the install guide refers to it in system settings. -->
+    <string name="app_name" translatable="false">SMS Relay</string>
+    <string name="listener_label" translatable="false">SMS Relay</string>
+
+    <string name="hero_label">Forwarding</string>
+    <string name="state_on">On</string>
+    <string name="state_paused">Paused</string>
+    <string name="state_limit">Limit reached</string>
+    <string name="count_on">%1$d of %2$d SMS sent today</string>
+    <string name="count_paused">Tap to turn on · %1$d of %2$d SMS sent today</string>
+    <string name="count_limit">%1$d of %2$d SMS sent today. Forwarding resumes tomorrow.</string>
+    <string name="count_no_number">Enter a number below to start forwarding</string>
+
+    <string name="access_needed">This app reads the notifications of your other apps. Allow notification access to start.</string>
+    <string name="grant_access">Allow notification access</string>
+    <string name="sms_needed">Allow this app to send SMS, or nothing can be forwarded.</string>
+    <string name="grant_sms">Allow sending SMS</string>
+
+    <string name="number_label">Send SMS to</string>
+    <string name="number_hint" translatable="false">+31612345678</string>
+    <string name="save">Save</string>
+    <string name="limit_label">Daily limit</string>
+    <string name="limit_unit">SMS per day</string>
+    <string name="limit_less">Lower the daily limit</string>
+    <string name="limit_more">Raise the daily limit</string>
+    <string name="minus" translatable="false">−</string>
+    <string name="plus" translatable="false">+</string>
+
+    <string name="also_label">Also forward</string>
+    <string name="calls_title">Missed calls</string>
+    <string name="calls_hint">Sends the caller\'s name and number, so you can call back.</string>
+    <string name="missed_call_text">Missed call at %1$s %2$s</string>
+    <string name="private_number">Private number</string>
+    <!-- The SMS itself; %1$s is the time, %2$s the caller. Plain characters only, to fit 160 per SMS. -->
+    <string name="sms_missed_call">[Call] Missed call %1$s from %2$s</string>
+    <string name="sms_private_number">a private number</string>
+
+    <string name="tile_label">Forward to SMS</string>
+    <string name="tile_on">On · %1$d of %2$d today</string>
+    <string name="tile_off">Paused</string>
+    <string name="add_tile">Add on/off tile to Quick Settings</string>
+
+    <string name="chats_title">Whitelist</string>
+    <string name="chats_hint">Only the apps and chats you turn on are forwarded. Hold one to filter out part of it or to hide its app.</string>
+    <string name="chats_count">%1$d of %2$d on</string>
+    <string name="no_chats">Nothing yet. Each app or chat shows up here after its first notification.</string>
+    <string name="chat_meta" translatable="false">%1$s %2$s · %3$s</string>
+    <string name="app_meta">App · %1$s</string>
+    <string name="filters_line">Filters out: %1$s</string>
+    <string name="kind_group">group</string>
+    <string name="kind_person">chat</string>
+
+    <string name="log_title">History</string>
+    <string name="tab_forward">Forwarding</string>
+    <string name="tab_whitelist">Whitelist</string>
+    <string name="tab_history">History</string>
+    <string name="no_log">Nothing yet. Every notification this app sees is listed here with what happened to it. Tap one to filter out others like it.</string>
+    <string name="clear_log">Clear</string>
+
+    <string name="search_hint">Search apps and chats</string>
+    <string name="search_log_hint">Search history</string>
+    <string name="no_match">Nothing matches.</string>
+    <plurals name="more_chats">
+        <item quantity="one">Show 1 more app that is off</item>
+        <item quantity="other">Show %1$d more apps that are off</item>
+    </plurals>
+    <string name="more_log">Show more</string>
+    <string name="log_all">All</string>
+    <string name="log_on">Whitelisted</string>
+    <string name="log_sent">Sent</string>
+
+    <plurals name="group_meta">
+        <item quantity="one">1 chat · %2$d on</item>
+        <item quantity="other">%1$d chats · %2$d on</item>
+    </plurals>
+    <string name="other_notifications">Other notifications</string>
+    <string name="child_meta" translatable="false">%1$s · %2$s</string>
+    <string name="group_open">Show all</string>
+    <string name="group_close">Show fewer</string>
+    <string name="hide_app">Hide app</string>
+    <string name="hide_title">Hide %1$s?</string>
+    <string name="hide_explain">Its notifications are no longer listed, kept or forwarded. You can bring it back under Hidden apps, on the Whitelist tab.</string>
+    <string name="hide_done">%1$s is hidden. Bring it back under Hidden apps, on the Whitelist tab.</string>
+    <string name="hidden_apps">Hidden apps: %1$d</string>
+    <string name="hidden_title">Tap an app to show it again</string>
+
+    <string name="filter_title">Filter out</string>
+    <string name="filter_explain">Notifications from %1$s that contain this text are not forwarded.</string>
+    <string name="filter_hint">Text to filter out</string>
+    <string name="filter_words">Tap a word to use it</string>
+    <string name="filter_current">Filtered out now · tap to remove</string>
+    <string name="filter_remove" translatable="false">%1$s  ✕</string>
+    <string name="filter_add">Filter out</string>
+    <string name="close">Close</string>
+
+    <string name="outcome_sending">Sending</string>
+    <string name="outcome_sent">Sent</string>
+    <string name="outcome_failed">Failed</string>
+    <string name="outcome_not_allowed">Not on whitelist</string>
+    <string name="outcome_filtered">Filtered out</string>
+    <string name="outcome_limit">Daily limit reached</string>
+    <string name="outcome_no_number">No target number</string>
+    <string name="outcome_paused">Forwarding is off</string>
+    <string name="outcome_no_permission">No SMS permission</string>
+    <string name="fail_no_service">No mobile network</string>
+    <string name="fail_radio_off">Mobile radio is off</string>
+    <string name="fail_limit">Android\'s own SMS limit was reached</string>
+    <string name="fail_other">The phone could not send it (code %1$s)</string>
+</resources>

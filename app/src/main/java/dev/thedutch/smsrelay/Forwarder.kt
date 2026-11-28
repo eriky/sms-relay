@@ -1,0 +1,211 @@
+package dev.thedutch.smsrelay
+
+import android.Manifest
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.telephony.SmsManager
+import android.telephony.SmsMessage
+
+object Forwarder {
+
+    /** Records every new message of a chat and sends the ones that pass the rules. */
+    @Synchronized
+    fun handle(context: Context, incoming: Incoming) {
+        val store = Store.get(context)
+        // A hidden app is ignored completely: not listed, not logged, not sent.
+        if (Rules.packageOf(incoming.key) in store.hidden()) return
+        val known = store.chat(incoming.key)
+
+        // Apps post the same notification again with the older messages still in it.
+        var fresh = incoming.messages
+            .filter { it.time > (known?.lastTime ?: 0) }
+            .sortedBy { it.time }
+        if (!incoming.exactTimes && known != null) {
+            fresh = fresh.filter { it.text != known.lastText }
+        }
+        if (fresh.isEmpty()) return
+
+        val allowed = known?.allowed ?: false
+        for (message in fresh) {
+            deliver(
+                context = context,
+                store = store,
+                key = incoming.key,
+                source = incoming.source,
+                chat = incoming.chatName,
+                sender = message.sender,
+                text = message.text,
+                allowed = allowed,
+                filter = Rules.filterHit(known?.filters.orEmpty(), message.sender, message.text),
+                body = if (incoming.app) {
+                    Rules.appBody(incoming.source, message.sender, message.text)
+                } else {
+                    Rules.smsBody(
+                        tag = incoming.source,
+                        chat = incoming.chatName,
+                        group = incoming.group,
+                        sender = message.sender,
+                        text = message.text,
+                    )
+                },
+            )
+        }
+        store.saveChat(seenChat(incoming, store.chat(incoming.key)))
+    }
+
+    /**
+     * Adds a notification that was already on screen to the whitelist, switched off, without
+     * logging or sending it. This fills the list when notification access is first granted.
+     */
+    @Synchronized
+    fun remember(context: Context, incoming: Incoming) {
+        val store = Store.get(context)
+        if (Rules.packageOf(incoming.key) in store.hidden()) return
+        if (store.chat(incoming.key) == null) store.saveChat(seenChat(incoming, null))
+    }
+
+    private fun seenChat(incoming: Incoming, known: Chat?): Chat {
+        val last = incoming.messages.maxBy { it.time }
+        return Chat(
+            key = incoming.key,
+            name = incoming.chatName,
+            source = incoming.source,
+            group = incoming.group,
+            allowed = known?.allowed ?: false,
+            lastTime = maxOf(last.time, known?.lastTime ?: 0),
+            lastText = last.text,
+            app = incoming.app,
+            filters = known?.filters.orEmpty(),
+        )
+    }
+
+    /** A missed call has no whitelist: the user switched missed calls on as a whole. */
+    @Synchronized
+    fun missedCall(context: Context, name: String, number: String, time: String) {
+        deliver(
+            context = context,
+            store = Store.get(context),
+            key = "",
+            source = SOURCE_CALL,
+            chat = name.ifBlank { number.ifBlank { context.getString(R.string.private_number) } },
+            sender = "",
+            // The number is the entry's title when there is no name, so only repeat it under a name.
+            text = context.getString(R.string.missed_call_text, time, if (name.isBlank()) "" else number).trim(),
+            allowed = true,
+            filter = null,
+            body = Rules.missedCallBody(
+                name,
+                number,
+                time,
+                context.getString(R.string.sms_missed_call),
+                context.getString(R.string.sms_private_number),
+            ),
+        )
+    }
+
+    /** Logs one item and sends its SMS unless a rule blocks it. */
+    private fun deliver(
+        context: Context,
+        store: Store,
+        key: String,
+        source: String,
+        chat: String,
+        sender: String,
+        text: String,
+        allowed: Boolean,
+        filter: String?,
+        body: String,
+    ) {
+        val number = store.number
+        var outcome = Rules.blockReason(
+            enabled = store.enabled,
+            allowed = allowed,
+            number = number,
+            sentToday = store.sentToday(),
+            dailyLimit = store.dailyLimit,
+            filtered = filter != null,
+        )
+        if (outcome == null && !canSendSms(context)) outcome = Outcome.NO_PERMISSION
+
+        val id = store.nextId()
+        store.addLog(
+            LogEntry(
+                id = id,
+                at = System.currentTimeMillis(),
+                source = source,
+                chat = chat,
+                sender = sender,
+                text = text,
+                outcome = outcome ?: Outcome.SENDING,
+                detail = if (outcome == Outcome.FILTERED) filter.orEmpty() else "",
+                key = key,
+            )
+        )
+        if (outcome != null) return
+
+        // Count the attempt, not the delivery: a send that keeps failing must not loop for free.
+        store.countSms()
+        ForwardTile.refresh(context)
+        try {
+            val sent = PendingIntent.getBroadcast(
+                context,
+                id.toInt(),
+                Intent(context, SmsResultReceiver::class.java).putExtra(EXTRA_LOG_ID, id),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            smsManager(context).sendTextMessage(number, null, fitOneSms(body), sent, null)
+        } catch (e: Exception) {
+            store.setOutcome(id, Outcome.FAILED, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    fun canSendSms(context: Context): Boolean =
+        context.checkSelfPermission(Manifest.permission.SEND_SMS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    @Suppress("DEPRECATION")
+    private fun smsManager(context: Context): SmsManager =
+        if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java)
+        else SmsManager.getDefault()
+
+    /**
+     * Cuts the text so it fits in a single SMS, so that the daily limit counts real SMSes.
+     * One SMS holds 160 plain characters, or 70 once it contains an emoji or similar.
+     */
+    fun fitOneSms(body: String): String {
+        if (SmsMessage.calculateLength(body, false)[0] <= 1) return body
+        var n = minOf(body.length, 160)
+        while (n > 0) {
+            var cut = body.take(n)
+            if (cut.last().isHighSurrogate()) cut = cut.dropLast(1)
+            val candidate = cut.trimEnd() + "..."
+            if (SmsMessage.calculateLength(candidate, false)[0] <= 1) return candidate
+            n--
+        }
+        return "..."
+    }
+
+    const val EXTRA_LOG_ID = "log_id"
+    const val FAILURE_PREFIX = "code:"
+    const val SOURCE_CALL = "Call"
+}
+
+/** Receives the radio's verdict on one SMS and updates its log entry. */
+class SmsResultReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getLongExtra(Forwarder.EXTRA_LOG_ID, -1)
+        if (id < 0) return
+        val store = Store.get(context)
+        if (resultCode == Activity.RESULT_OK) {
+            store.setOutcome(id, Outcome.SENT)
+            return
+        }
+        // Stored as a code, so the screen can show the reason in the phone's language.
+        store.setOutcome(id, Outcome.FAILED, "${Forwarder.FAILURE_PREFIX}$resultCode")
+    }
+}

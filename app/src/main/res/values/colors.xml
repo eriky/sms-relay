@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light scheme. The dark scheme is in values-night. -->
+    <color name="bg">#F1F5F1</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#E8EFE9</color>
+    <color name="border">#D3DDD5</color>
+    <color name="text">#14201A</color>
+    <color name="muted">#5C6B62</color>
+    <color name="accent">#2B7551</color>
+    <color name="accent_bright">#1F5A3D</color>
+    <color name="ok">#2B7551</color>
+    <color name="problem">#B54545</color>
+    <color name="warn">#9A6A0B</color>
+    <color name="thumb_off">#A9B5AD</color>
+    <color name="quiet">#5C6B62</color>
+
+    <!-- The same in both schemes -->
+    <color name="hero_start">#2F8059</color>
+    <color name="hero_end">#1B5137</color>
+    <color name="on_hero">#F4FBF6</color>
+    <color name="on_hero_muted">#BFE0CD</color>
+    <color name="on_hero_faint">#40FFFFFF</color>
+    <color name="badge_whatsapp">#1F9D57</color>
+    <color name="badge_signal">#3A76F0</color>
+    <color name="badge_other">#7A867F</color>
+</resources>
