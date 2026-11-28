@@ -11,6 +11,8 @@ enum class Outcome {
     NO_NUMBER,
     PAUSED,
     NO_PERMISSION,
+    AREA_ON,
+    AREA_OFF,
 }
 
 /** Plain logic with no Android types, so it runs in unit tests. */
@@ -63,6 +65,21 @@ object Rules {
             else -> chat
         }
         return "[$tag] $from: $text"
+    }
+
+    /** Whether forwarding is on, whether the area switched it on, and whether the phone is inside. */
+    data class AreaState(val enabled: Boolean, val auto: Boolean, val inside: Boolean)
+
+    /**
+     * Arriving switches forwarding on. Leaving switches it off, but only when arriving was what
+     * switched it on and the user has not touched it since: a choice made by hand stands.
+     */
+    fun areaEvent(state: AreaState, entering: Boolean): AreaState = when {
+        entering && state.inside -> state
+        entering && !state.enabled -> AreaState(enabled = true, auto = true, inside = true)
+        entering -> state.copy(inside = true)
+        state.auto -> AreaState(enabled = false, auto = false, inside = false)
+        else -> state.copy(inside = false)
     }
 
     /** A notification from an app that is not a chat: the app's name, then the title and text. */

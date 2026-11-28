@@ -123,6 +123,28 @@ class RulesTest {
     }
 
     @Test
+    fun arrivingSwitchesOnAndLeavingUndoesOnlyThat() {
+        val off = Rules.AreaState(enabled = false, auto = false, inside = false)
+        val arrived = Rules.areaEvent(off, entering = true)
+        assertEquals(Rules.AreaState(enabled = true, auto = true, inside = true), arrived)
+        assertEquals(off, Rules.areaEvent(arrived, entering = false))
+        // A repeated arrival changes nothing.
+        assertEquals(arrived, Rules.areaEvent(arrived, entering = true))
+    }
+
+    @Test
+    fun aChoiceMadeByHandStands() {
+        // Switched on by hand, then in and out of the area: it stays on.
+        val onByHand = Rules.AreaState(enabled = true, auto = false, inside = false)
+        val inside = Rules.areaEvent(onByHand, entering = true)
+        assertEquals(onByHand.copy(inside = true), inside)
+        assertEquals(onByHand, Rules.areaEvent(inside, entering = false))
+        // Switched off by hand while inside: leaving does not switch it on or off.
+        val offByHand = Rules.AreaState(enabled = false, auto = false, inside = true)
+        assertEquals(offByHand.copy(inside = false), Rules.areaEvent(offByHand, entering = false))
+    }
+
+    @Test
     fun missedCallKeepsTheFullNumberToCallBack() {
         assertEquals(
             "[Call] Missed call 14:02 from Anna V. +31612345678",

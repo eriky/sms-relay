@@ -34,6 +34,8 @@ class MessageListener : NotificationListenerService() {
     override fun onListenerConnected() {
         // This service is the part of the app that Android keeps alive, so it hosts the call watcher.
         MissedCalls.watch(applicationContext)
+        // Android forgets the area alert at every reboot.
+        Area.watch(applicationContext)
         // Android does not hand over old notifications, only the ones still on screen.
         val onScreen = runCatching { activeNotifications }.getOrNull().orEmpty()
         for (sbn in onScreen) {

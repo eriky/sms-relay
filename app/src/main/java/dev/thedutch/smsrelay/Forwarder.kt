@@ -108,6 +108,24 @@ object Forwarder {
         )
     }
 
+    /** Notes in the history that the area switched forwarding on or off. */
+    @Synchronized
+    fun logArea(context: Context, entering: Boolean, enabled: Boolean) {
+        val store = Store.get(context)
+        store.addLog(
+            LogEntry(
+                id = store.nextId(),
+                at = System.currentTimeMillis(),
+                source = SOURCE_AREA,
+                chat = context.getString(R.string.area_log_chat),
+                sender = "",
+                text = context.getString(if (entering) R.string.area_arrived else R.string.area_left),
+                outcome = if (enabled) Outcome.AREA_ON else Outcome.AREA_OFF,
+                detail = "",
+            )
+        )
+    }
+
     /** Logs one item and sends its SMS unless a rule blocks it. */
     private fun deliver(
         context: Context,
@@ -193,6 +211,7 @@ object Forwarder {
     const val EXTRA_LOG_ID = "log_id"
     const val FAILURE_PREFIX = "code:"
     const val SOURCE_CALL = "Call"
+    const val SOURCE_AREA = "Area"
 }
 
 /** Receives the radio's verdict on one SMS and updates its log entry. */

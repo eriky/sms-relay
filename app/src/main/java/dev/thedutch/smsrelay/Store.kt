@@ -59,6 +59,50 @@ class Store private constructor(context: Context) {
         get() = prefs.getLong("calls_seen_until", 0)
         set(value) = prefs.edit().putLong("calls_seen_until", value).apply()
 
+    /** "system", "light" or "dark". */
+    var theme: String
+        get() = prefs.getString("theme", THEME_SYSTEM) ?: THEME_SYSTEM
+        set(value) {
+            // Written at once: the screen is rebuilt right after and reads it back.
+            prefs.edit().putString("theme", value).commit()
+        }
+
+    // --- the area that switches forwarding on ---
+
+    /** The area's center as latitude and longitude, or null when none is set. */
+    fun area(): Pair<Double, Double>? {
+        val lat = prefs.getString("area_lat", null)?.toDoubleOrNull() ?: return null
+        val lng = prefs.getString("area_lng", null)?.toDoubleOrNull() ?: return null
+        return lat to lng
+    }
+
+    fun setArea(latitude: Double, longitude: Double) {
+        prefs.edit().putString("area_lat", latitude.toString()).putString("area_lng", longitude.toString()).apply()
+    }
+
+    fun clearArea() {
+        prefs.edit().remove("area_lat").remove("area_lng").remove("area_inside").remove("area_auto")
+            .remove("area_background").apply()
+    }
+
+    var areaRadius: Int
+        get() = prefs.getInt("area_radius", 500)
+        set(value) = prefs.edit().putInt("area_radius", value).apply()
+
+    var areaInside: Boolean
+        get() = prefs.getBoolean("area_inside", false)
+        set(value) = prefs.edit().putBoolean("area_inside", value).apply()
+
+    /** True while forwarding is on because the phone arrived in the area. */
+    var areaAuto: Boolean
+        get() = prefs.getBoolean("area_auto", false)
+        set(value) = prefs.edit().putBoolean("area_auto", value).apply()
+
+    /** Whether the alert was registered with permission to work in the background. */
+    var areaBackground: Boolean
+        get() = prefs.getBoolean("area_background", false)
+        set(value) = prefs.edit().putBoolean("area_background", value).apply()
+
     // --- daily counter ---
 
     @Synchronized
@@ -224,6 +268,9 @@ class Store private constructor(context: Context) {
 
     companion object {
         const val DEFAULT_LIMIT = 5
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
         private const val MAX_LOG = 200
 
         @Volatile

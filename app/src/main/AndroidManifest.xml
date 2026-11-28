@@ -9,6 +9,13 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- Only used when the user switches on "Missed calls". -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Only used when the user sets an area that switches forwarding on. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
@@ -57,6 +64,10 @@
 
         <receiver
             android:name=".SmsResultReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".AreaReceiver"
             android:exported="false" />
     </application>
 </manifest>

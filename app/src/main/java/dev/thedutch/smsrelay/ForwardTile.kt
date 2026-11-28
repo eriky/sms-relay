@@ -14,6 +14,8 @@ class ForwardTile : TileService() {
     override fun onClick() {
         val store = Store.get(this)
         store.enabled = !store.enabled
+        // A choice made by hand: leaving the area must not undo it.
+        store.areaAuto = false
         show()
     }
 

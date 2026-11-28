@@ -28,6 +28,29 @@
     <string name="sms_missed_call">[Oproep] Gemiste oproep om %1$s van %2$s</string>
     <string name="sms_private_number">een anoniem nummer</string>
 
+    <string name="area_label">Aanzetten op een plek</string>
+    <string name="area_none">Doorsturen gaat aan als de telefoon aankomt op een plek die je instelt, en weer uit als hij weggaat.</string>
+    <string name="area_use_here">Gebruik mijn huidige plek</string>
+    <string name="area_move_here">Verplaats naar mijn huidige plek</string>
+    <string name="area_finding">Locatie zoeken…</string>
+    <string name="area_no_fix">Je locatie is niet gevonden. Zet locatie aan en probeer het opnieuw.</string>
+    <string name="area_set">Rond %1$s, binnen %2$d m.</string>
+    <string name="area_inside">De telefoon is nu in het gebied.</string>
+    <string name="area_outside">De telefoon is niet in het gebied.</string>
+    <string name="area_remove">Verwijderen</string>
+    <string name="area_background_needed">Zet locatietoegang op \"Altijd toestaan\", anders merkt de telefoon het gebied alleen op als deze app open is.</string>
+    <string name="area_background_grant">Altijd toestaan</string>
+    <string name="area_log_chat">Locatie</string>
+    <string name="area_arrived">De telefoon is in het gebied aangekomen.</string>
+    <string name="area_left">De telefoon heeft het gebied verlaten.</string>
+    <string name="outcome_area_on">Doorsturen aangezet</string>
+    <string name="outcome_area_off">Doorsturen uitgezet</string>
+
+    <string name="theme_label">Weergave</string>
+    <string name="theme_system">Zoals telefoon</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+
     <string name="tile_label">Doorsturen naar sms</string>
     <string name="tile_on">Aan · %1$d van %2$d vandaag</string>
     <string name="tile_off">Gepauzeerd</string>

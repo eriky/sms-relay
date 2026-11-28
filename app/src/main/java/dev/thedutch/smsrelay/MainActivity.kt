@@ -6,6 +6,8 @@ import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.StatusBarManager
 import android.content.ComponentName
+import android.content.Context
+import android.content.res.Configuration
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.Drawable
@@ -65,6 +67,19 @@ class MainActivity : Activity() {
     }
     private val renderLater = Runnable { render() }
 
+    /** Applies the chosen appearance before any view is made; "system" leaves the phone's setting. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        val night = when (Store.get(newBase).theme) {
+            Store.THEME_LIGHT -> Configuration.UI_MODE_NIGHT_NO
+            Store.THEME_DARK -> Configuration.UI_MODE_NIGHT_YES
+            else -> return
+        }
+        applyOverrideConfiguration(Configuration().apply {
+            uiMode = (newBase.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -104,6 +119,8 @@ class MainActivity : Activity() {
 
         findViewById<View>(R.id.hero).setOnClickListener {
             store.enabled = !store.enabled
+            // A choice made by hand: leaving the area must not undo it.
+            store.areaAuto = false
             ForwardTile.refresh(this)
         }
 
@@ -174,6 +191,47 @@ class MainActivity : Activity() {
                 .setNegativeButton(R.string.close, null)
                 .show()
         }
+        findViewById<Button>(R.id.area_here).setOnClickListener {
+            if (Area.canUse(this)) setAreaHere()
+            else requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                REQUEST_LOCATION,
+            )
+        }
+        findViewById<Button>(R.id.area_remove).setOnClickListener {
+            Area.remove(this)
+            render()
+        }
+        findViewById<Button>(R.id.area_background).setOnClickListener { askBackgroundLocation() }
+        val radii = findViewById<LinearLayout>(R.id.area_radii)
+        for (meters in Area.RADII) {
+            val chip = chip(if (meters >= 1000) "${meters / 1000} km" else "$meters m")
+            chip.setOnClickListener {
+                Area.setRadius(this, meters)
+                render()
+            }
+            radii.addView(chip, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(8) })
+        }
+
+        val themes = findViewById<LinearLayout>(R.id.theme_chips)
+        for ((value, label) in THEMES) {
+            val chip = chip(getString(label))
+            select(chip, store.theme == value)
+            chip.setOnClickListener {
+                if (store.theme != value) {
+                    store.theme = value
+                    recreate()
+                }
+            }
+            themes.addView(chip, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(8) })
+        }
+
         findViewById<Button>(R.id.more_log).setOnClickListener {
             logShown += LOG_PAGE
             renderLog()
@@ -240,6 +298,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Picks up a permission granted in system settings while the app was away.
+        Area.watch(this)
         pinned = store.chats().filter { it.allowed }.map { it.key }.toSet()
         store.prefs.registerOnSharedPreferenceChangeListener(onChange)
         render()
@@ -252,7 +312,54 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
         if (code == REQUEST_CALL_LOG && MissedCalls.canRead(this)) MissedCalls.enable(this)
+        if (code == REQUEST_LOCATION && Area.canUse(this)) setAreaHere()
+        if (code == REQUEST_BACKGROUND_LOCATION) Area.watch(this)
         render()
+    }
+
+    private fun setAreaHere() {
+        val button = findViewById<Button>(R.id.area_here)
+        button.isEnabled = false
+        button.setText(R.string.area_finding)
+        Area.currentLocation(this) { location ->
+            button.isEnabled = true
+            if (location == null) {
+                Toast.makeText(this, R.string.area_no_fix, Toast.LENGTH_LONG).show()
+            } else {
+                Area.set(this, location.latitude, location.longitude)
+                if (!Area.canUseInBackground(this)) askBackgroundLocation()
+            }
+            render()
+        }
+    }
+
+    /** On Android 11 and later this opens the app's location settings instead of a dialog. */
+    private fun askBackgroundLocation() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQUEST_BACKGROUND_LOCATION)
+        }
+    }
+
+    private fun renderArea() {
+        val center = store.area()
+        val status = findViewById<TextView>(R.id.area_status)
+        status.text = if (center == null) {
+            getString(R.string.area_none)
+        } else {
+            val where = String.format(java.util.Locale.ROOT, "%.4f, %.4f", center.first, center.second)
+            getString(R.string.area_set, where, store.areaRadius) + "\n" +
+                getString(if (store.areaInside) R.string.area_inside else R.string.area_outside)
+        }
+        val here = findViewById<Button>(R.id.area_here)
+        if (here.isEnabled) here.setText(if (center == null) R.string.area_use_here else R.string.area_move_here)
+        val radii = findViewById<LinearLayout>(R.id.area_radii)
+        radii.visibility = if (center == null) View.GONE else View.VISIBLE
+        for ((index, meters) in Area.RADII.withIndex()) {
+            select(radii.getChildAt(index) as TextView, store.areaRadius == meters)
+        }
+        findViewById<View>(R.id.area_remove).visibility = if (center == null) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.area_warning).visibility =
+            if (center != null && !Area.canUseInBackground(this)) View.VISIBLE else View.GONE
     }
 
     private fun saveNumber() {
@@ -275,6 +382,7 @@ class MainActivity : Activity() {
             if (Forwarder.canSendSms(this)) View.GONE else View.VISIBLE
 
         renderHero()
+        renderArea()
         findViewById<TextView>(R.id.limit_value).text = store.dailyLimit.toString()
         findViewById<Switch>(R.id.calls_switch).isChecked = store.missedCalls && MissedCalls.canRead(this)
         renderChats()
@@ -499,7 +607,8 @@ class MainActivity : Activity() {
                 LogFilter.ALL -> true
                 // A missed call has no whitelist entry; its own switch was on when it was logged.
                 // Entries logged by older versions have no key either, and are left out.
-                LogFilter.ON -> entry.key in on || entry.source == Forwarder.SOURCE_CALL
+                LogFilter.ON -> entry.key in on || entry.source == Forwarder.SOURCE_CALL ||
+                    entry.source == Forwarder.SOURCE_AREA
                 LogFilter.SENT -> entry.outcome == Outcome.SENT || entry.outcome == Outcome.SENDING
             }
         }
@@ -565,6 +674,8 @@ class MainActivity : Activity() {
             Outcome.NO_NUMBER -> R.string.outcome_no_number
             Outcome.PAUSED -> R.string.outcome_paused
             Outcome.NO_PERMISSION -> R.string.outcome_no_permission
+            Outcome.AREA_ON -> R.string.outcome_area_on
+            Outcome.AREA_OFF -> R.string.outcome_area_off
         }
     )
 
@@ -690,10 +801,10 @@ class MainActivity : Activity() {
     }
 
     private fun colorFor(outcome: Outcome): Int = when (outcome) {
-        Outcome.SENT, Outcome.SENDING -> R.color.ok
+        Outcome.SENT, Outcome.SENDING, Outcome.AREA_ON -> R.color.ok
         Outcome.LIMIT_REACHED -> R.color.warn
         Outcome.FAILED, Outcome.NO_PERMISSION, Outcome.NO_NUMBER -> R.color.problem
-        Outcome.NOT_ALLOWED, Outcome.PAUSED, Outcome.FILTERED -> R.color.quiet
+        Outcome.NOT_ALLOWED, Outcome.PAUSED, Outcome.FILTERED, Outcome.AREA_OFF -> R.color.quiet
     }
 
     private fun ago(time: Long): CharSequence =
@@ -709,6 +820,11 @@ class MainActivity : Activity() {
 
     private companion object {
         const val STATE_TAB = "tab"
+        val THEMES = listOf(
+            Store.THEME_SYSTEM to R.string.theme_system,
+            Store.THEME_LIGHT to R.string.theme_light,
+            Store.THEME_DARK to R.string.theme_dark,
+        )
         val PAGES = intArrayOf(R.id.page_forward, R.id.page_whitelist, R.id.page_history)
         val TAB_ICONS = intArrayOf(R.drawable.ic_tab_forward, R.drawable.ic_tab_whitelist, R.drawable.ic_tab_history)
         val TAB_LABELS = intArrayOf(R.string.tab_forward, R.string.tab_whitelist, R.string.tab_history)
@@ -716,5 +832,7 @@ class MainActivity : Activity() {
         const val LOG_PAGE = 30
         const val MAX_LIMIT = 99
         const val REQUEST_CALL_LOG = 2
+        const val REQUEST_LOCATION = 3
+        const val REQUEST_BACKGROUND_LOCATION = 4
     }
 }

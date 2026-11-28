@@ -10,7 +10,7 @@ It needs no server, no linked device and no SMS provider. It has no dependencies
 
 The app is in English and Dutch and follows the phone's language. On Android 13 and later you can pick a language for this app alone under Settings > Apps > SMS Relay > Language. The SMS for a missed call is written in the same language.
 
-The app uses the IBM Plex typefaces, with a light and a dark scheme that follow the phone's setting.
+The app uses the IBM Plex typefaces, with a light and a dark scheme. It follows the phone's setting unless you pick one under Appearance on the Forwarding tab.
 
 ## How it works
 
@@ -26,6 +26,7 @@ The app has three tabs: **Forwarding** (on/off, target number, daily limit, miss
 - **Sending.** A whitelisted message goes out as one SMS to the target number. Long texts are cut to fit a single SMS (160 plain characters, 70 once the text contains an emoji), so the daily limit counts real SMSes.
 - **Shortened names.** SMS is not encrypted, so the SMS carries a person's first name and only the initial of each name after it: "Anna Visser" becomes "Anna V." and "Jan van den Berg" becomes "Jan v.d.B." A sender who is not a contact shows as the last four digits of the number. Group titles are sent as they are. The app itself still shows full names.
 - **Missed calls.** An optional switch, off by default. When it is on, each missed call is sent as an SMS with the time, the caller's shortened name and the full number, so you can call back from a phone that does not have the caller in its contacts. It reads the phone's call log, for which Android asks permission when you switch it on. Calls missed before you switched it on are not sent, and missed calls count toward the daily limit.
+- **Switch on at a place.** Set an area with "Use where I am now" and a radius of 200 m, 500 m or 1 km. When the phone arrives there, forwarding switches on; when it leaves, it switches off again, unless you switched it on or off yourself in the meantime. It uses Android's own location alerts, not Google's, so it also works on phones without Google services. It needs location access "Allow all the time". Android checks such areas about every 30 minutes, or sooner when another app asks for the location, so the switch can lag by that much. Each switch is noted in the history.
 - **Daily limit.** The app sends at most the configured number of SMS per calendar day (default 5). It counts attempts, so a send that fails still uses one. The panel at the top shows the day's budget as one segment per SMS; tapping that panel turns forwarding on or off.
 - **On/off tile.** A Quick Settings tile pauses and resumes forwarding: swipe down from the top of the screen and tap "Forward to SMS". It also shows how many SMS went out today. The app has a button to add the tile (Android 13 and later); on older versions, edit the Quick Settings panel and drag it in.
 - **History.** The last 200 notifications are shown with what happened to each: sent, failed, not on the whitelist, filtered out, limit reached and so on. Android does not let an app read the phone's own notification history, so this list starts when notification access is granted.

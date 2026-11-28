@@ -13,7 +13,7 @@ SMS Relay is not in the Play Store, so you install the APK file yourself. It nee
 7. On the Forwarding tab, enter the number to send to and set the daily limit.
 8. Wait for notifications to come in. Each app and chat appears on the Whitelist tab, switched off. Switch on what you want forwarded.
 
-Optional: switch on **Missed calls** on the Forwarding tab, and add the on/off tile to Quick Settings with the button at the bottom of that tab.
+Optional: switch on **Missed calls** on the Forwarding tab, set a place where forwarding switches on by itself, and add the on/off tile to Quick Settings with the button at the bottom of that tab.
 
 ## Gotchas
 
@@ -24,6 +24,7 @@ Optional: switch on **Missed calls** on the Forwarding tab, and add the on/off t
 - **Nothing arrives from Signal.** In Signal, open **Settings > Notifications** and set **Show** to **Name and message**.
 - **Some messages are missing.** Only notifications are seen. A muted chat, or a chat that is open on screen, produces no notification.
 - **SMS are not sent on a dual-SIM phone.** Choose a default SIM for SMS in the phone's SIM settings, instead of "Ask every time".
+- **Switching on at a place is slow, or doesn't happen.** Android checks the area about every 30 minutes, so forwarding can switch on up to half an hour after you arrive. Location access must be set to **Allow all the time**, and location must be on.
 - **Cost.** Each forwarded notification is one SMS on your own plan. The daily limit caps it; the default is 5.
 - **Privacy.** SMS is not encrypted, so people's names are shortened to a first name and initials. The History tab keeps the last 200 notifications on the phone, including those of apps that are switched off. That can include one-time codes. Hide an app to have its notifications ignored entirely.
 

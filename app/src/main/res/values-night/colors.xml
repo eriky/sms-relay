@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0F1412</color>
-    <color name="surface">#182019</color>
-    <color name="surface2">#222E27</color>
-    <color name="border">#2D3B33</color>
-    <color name="text">#E7EFE9</color>
-    <color name="muted">#93A399</color>
+    <!-- Neutral greys: green is kept for the accent and the "on" state only. -->
+    <color name="bg">#121212</color>
+    <color name="surface">#1C1C1E</color>
+    <color name="surface2">#2A2A2D</color>
+    <color name="border">#36363A</color>
+    <color name="text">#ECECEC</color>
+    <color name="muted">#A0A0A5</color>
     <color name="accent">#3D9B6E</color>
     <color name="accent_bright">#7EC8A3</color>
     <color name="ok">#7EC8A3</color>
     <color name="problem">#E08585</color>
     <color name="warn">#E0B45C</color>
-    <color name="thumb_off">#7B8A81</color>
-    <color name="quiet">#93A399</color>
+    <color name="thumb_off">#85858A</color>
+    <color name="quiet">#A0A0A5</color>
 </resources>

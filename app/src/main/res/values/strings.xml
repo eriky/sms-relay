@@ -36,6 +36,29 @@
     <string name="sms_missed_call">[Call] Missed call %1$s from %2$s</string>
     <string name="sms_private_number">a private number</string>
 
+    <string name="area_label">Switch on at a place</string>
+    <string name="area_none">Forwarding switches on when the phone arrives at a place you set, and off again when it leaves.</string>
+    <string name="area_use_here">Use where I am now</string>
+    <string name="area_move_here">Move to where I am now</string>
+    <string name="area_finding">Finding your location…</string>
+    <string name="area_no_fix">Could not find your location. Turn on location and try again.</string>
+    <string name="area_set">Around %1$s, within %2$d m.</string>
+    <string name="area_inside">The phone is in the area now.</string>
+    <string name="area_outside">The phone is not in the area.</string>
+    <string name="area_remove">Remove</string>
+    <string name="area_background_needed">Set location access to \"Allow all the time\", or the phone only notices the area while this app is open.</string>
+    <string name="area_background_grant">Allow all the time</string>
+    <string name="area_log_chat">Location</string>
+    <string name="area_arrived">The phone arrived in the area.</string>
+    <string name="area_left">The phone left the area.</string>
+    <string name="outcome_area_on">Forwarding switched on</string>
+    <string name="outcome_area_off">Forwarding switched off</string>
+
+    <string name="theme_label">Appearance</string>
+    <string name="theme_system">Phone setting</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
     <string name="tile_label">Forward to SMS</string>
     <string name="tile_on">On · %1$d of %2$d today</string>
     <string name="tile_off">Paused</string>
