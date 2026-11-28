@@ -351,7 +351,7 @@ class MainActivity : Activity() {
                 getString(if (store.areaInside) R.string.area_inside else R.string.area_outside)
         }
         val here = findViewById<Button>(R.id.area_here)
-        if (here.isEnabled) here.setText(if (center == null) R.string.area_use_here else R.string.area_move_here)
+        if (here.isEnabled) here.setText(R.string.area_use_here)
         val radii = findViewById<LinearLayout>(R.id.area_radii)
         radii.visibility = if (center == null) View.GONE else View.VISIBLE
         for ((index, meters) in Area.RADII.withIndex()) {

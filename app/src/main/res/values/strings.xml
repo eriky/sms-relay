@@ -38,8 +38,7 @@
 
     <string name="area_label">Switch on at a place</string>
     <string name="area_none">Forwarding switches on when the phone arrives at a place you set, and off again when it leaves.</string>
-    <string name="area_use_here">Use where I am now</string>
-    <string name="area_move_here">Move to where I am now</string>
+    <string name="area_use_here">Save this place</string>
     <string name="area_finding">Finding your location…</string>
     <string name="area_no_fix">Could not find your location. Turn on location and try again.</string>
     <string name="area_set">Around %1$s, within %2$d m.</string>

@@ -412,6 +412,7 @@
                             style="@style/Btn.Soft"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxLines="1"
                             android:text="@string/area_use_here" />
 
                         <Button
@@ -419,6 +420,7 @@
                             style="@style/Btn.Link"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxLines="1"
                             android:layout_marginStart="8dp"
                             android:text="@string/area_remove"
                             android:visibility="gone" />

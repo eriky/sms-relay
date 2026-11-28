@@ -30,8 +30,7 @@
 
     <string name="area_label">Aanzetten op een plek</string>
     <string name="area_none">Doorsturen gaat aan als de telefoon aankomt op een plek die je instelt, en weer uit als hij weggaat.</string>
-    <string name="area_use_here">Gebruik mijn huidige plek</string>
-    <string name="area_move_here">Verplaats naar mijn huidige plek</string>
+    <string name="area_use_here">Plaats opslaan</string>
     <string name="area_finding">Locatie zoeken…</string>
     <string name="area_no_fix">Je locatie is niet gevonden. Zet locatie aan en probeer het opnieuw.</string>
     <string name="area_set">Rond %1$s, binnen %2$d m.</string>
