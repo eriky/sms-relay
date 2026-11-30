@@ -19,6 +19,7 @@
     <string name="limit_unit">sms per dag</string>
     <string name="limit_less">Daglimiet verlagen</string>
     <string name="limit_more">Daglimiet verhogen</string>
+    <string name="limit_reset">Teller van vandaag op nul zetten</string>
 
     <string name="also_label">Ook doorsturen</string>
     <string name="calls_title">Gemiste oproepen</string>

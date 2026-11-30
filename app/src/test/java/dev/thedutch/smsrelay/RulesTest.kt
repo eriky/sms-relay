@@ -2,6 +2,7 @@ package dev.thedutch.smsrelay
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RulesTest {
@@ -165,5 +166,39 @@ class RulesTest {
                 "[Oproep] Gemiste oproep om %1\$s van %2\$s", "een anoniem nummer",
             ),
         )
+    }
+
+    @Test
+    fun shortTextIsSentAsItIs() {
+        assertEquals("[bunq] \uD83D\uDCB8 Incasso betaald", Rules.fitOneSms("[bunq] \uD83D\uDCB8 Incasso betaald"))
+        assertEquals("€ 4,62 [x]", Rules.fitOneSms("€ 4,62 [x]"))
+    }
+
+    @Test
+    fun longPlainTextIsCutTo160() {
+        val cut = Rules.fitOneSms("a".repeat(200))
+        assertEquals(160, cut.length)
+        assertTrue(cut.endsWith("..."))
+    }
+
+    @Test
+    fun euroSignCountsDouble() {
+        assertEquals(true, Rules.fitsOneSms("€".repeat(80)))
+        assertEquals(false, Rules.fitsOneSms("€".repeat(81)))
+    }
+
+    @Test
+    fun longTextWithEmojiIsCutTo70() {
+        val body = "[bunq] \uD83D\uDCB0 Betaling ontvangen: € 13,99 van een energiebedrijf voor een kortingsfactuur"
+        val cut = Rules.fitOneSms(body)
+        assertTrue(cut, cut.length <= 70)
+        assertTrue(cut.endsWith("..."))
+        assertTrue(cut.startsWith("[bunq] \uD83D\uDCB0"))
+    }
+
+    @Test
+    fun emojiIsNotCutInHalf() {
+        val cut = Rules.fitOneSms("x".repeat(65) + "\uD83D\uDCB0".repeat(10))
+        assertTrue(!cut.removeSuffix("...").last().isHighSurrogate())
     }
 }

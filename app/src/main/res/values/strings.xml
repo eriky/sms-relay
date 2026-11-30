@@ -24,6 +24,7 @@
     <string name="limit_unit">SMS per day</string>
     <string name="limit_less">Lower the daily limit</string>
     <string name="limit_more">Raise the daily limit</string>
+    <string name="limit_reset">Reset today\'s count</string>
     <string name="minus" translatable="false">−</string>
     <string name="plus" translatable="false">+</string>
 

@@ -144,6 +144,10 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.limit_minus).setOnClickListener { changeLimit(-1) }
         findViewById<Button>(R.id.limit_plus).setOnClickListener { changeLimit(+1) }
+        findViewById<Button>(R.id.limit_reset).setOnClickListener {
+            store.resetCount()
+            ForwardTile.refresh(this)
+        }
 
         findViewById<Button>(R.id.grant_access).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -384,6 +388,8 @@ class MainActivity : Activity() {
         renderHero()
         renderArea()
         findViewById<TextView>(R.id.limit_value).text = store.dailyLimit.toString()
+        findViewById<View>(R.id.limit_reset).visibility =
+            if (store.sentToday() > 0) View.VISIBLE else View.GONE
         findViewById<Switch>(R.id.calls_switch).isChecked = store.missedCalls && MissedCalls.canRead(this)
         renderChats()
         renderLog()

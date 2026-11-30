@@ -9,7 +9,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.SmsManager
-import android.telephony.SmsMessage
 
 object Forwarder {
 
@@ -166,19 +165,24 @@ object Forwarder {
         )
         if (outcome != null) return
 
-        // Count the attempt, not the delivery: a send that keeps failing must not loop for free.
-        store.countSms()
+        // Counted before sending, so a burst of notifications cannot slip past the limit
+        // while the radio is busy. A send that fails is taken back off the count.
+        val day = store.countSms()
         ForwardTile.refresh(context)
         try {
             val sent = PendingIntent.getBroadcast(
                 context,
                 id.toInt(),
-                Intent(context, SmsResultReceiver::class.java).putExtra(EXTRA_LOG_ID, id),
+                Intent(context, SmsResultReceiver::class.java)
+                    .putExtra(EXTRA_LOG_ID, id)
+                    .putExtra(EXTRA_COUNT_DAY, day),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            smsManager(context).sendTextMessage(number, null, fitOneSms(body), sent, null)
+            smsManager(context).sendTextMessage(number, null, Rules.fitOneSms(body), sent, null)
         } catch (e: Exception) {
             store.setOutcome(id, Outcome.FAILED, e.message ?: e.javaClass.simpleName)
+            store.uncountSms(day)
+            ForwardTile.refresh(context)
         }
     }
 
@@ -191,24 +195,8 @@ object Forwarder {
         if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java)
         else SmsManager.getDefault()
 
-    /**
-     * Cuts the text so it fits in a single SMS, so that the daily limit counts real SMSes.
-     * One SMS holds 160 plain characters, or 70 once it contains an emoji or similar.
-     */
-    fun fitOneSms(body: String): String {
-        if (SmsMessage.calculateLength(body, false)[0] <= 1) return body
-        var n = minOf(body.length, 160)
-        while (n > 0) {
-            var cut = body.take(n)
-            if (cut.last().isHighSurrogate()) cut = cut.dropLast(1)
-            val candidate = cut.trimEnd() + "..."
-            if (SmsMessage.calculateLength(candidate, false)[0] <= 1) return candidate
-            n--
-        }
-        return "..."
-    }
-
     const val EXTRA_LOG_ID = "log_id"
+    const val EXTRA_COUNT_DAY = "count_day"
     const val FAILURE_PREFIX = "code:"
     const val SOURCE_CALL = "Call"
     const val SOURCE_AREA = "Area"
@@ -226,5 +214,8 @@ class SmsResultReceiver : BroadcastReceiver() {
         }
         // Stored as a code, so the screen can show the reason in the phone's language.
         store.setOutcome(id, Outcome.FAILED, "${Forwarder.FAILURE_PREFIX}$resultCode")
+        // Nothing went out, so it does not use up the daily limit.
+        intent.getStringExtra(Forwarder.EXTRA_COUNT_DAY)?.let { store.uncountSms(it) }
+        ForwardTile.refresh(context)
     }
 }

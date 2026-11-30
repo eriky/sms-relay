@@ -120,4 +120,46 @@ object Rules {
         val who = listOf(shortName(name), number).filter { it.isNotBlank() }.joinToString(" ")
         return template.format(time, who.ifBlank { privateNumber })
     }
+
+    /**
+     * Cuts the text so it fits in a single SMS, so that the daily limit counts real SMSes.
+     * One SMS holds 160 characters of the GSM alphabet, or 70 once it contains anything
+     * else, such as an emoji.
+     *
+     * Counted here instead of with Android's SmsMessage.calculateLength: on Android 17 that
+     * throws a SecurityException (getGroupIdLevel1) for any text with an emoji that is too
+     * long for one SMS, so the message would never be sent.
+     */
+    fun fitOneSms(body: String): String {
+        if (fitsOneSms(body)) return body
+        var n = minOf(body.length, GSM_LIMIT)
+        while (n > 0) {
+            var cut = body.take(n)
+            if (cut.last().isHighSurrogate()) cut = cut.dropLast(1)
+            val candidate = cut.trimEnd() + "..."
+            if (fitsOneSms(candidate)) return candidate
+            n--
+        }
+        return "..."
+    }
+
+    fun fitsOneSms(text: String): Boolean {
+        var septets = 0
+        for (c in text) {
+            septets += when {
+                c in GSM_BASIC -> 1
+                c in GSM_EXTENDED -> 2
+                // Not in the GSM alphabet: the whole SMS is sent as UTF-16 instead.
+                else -> return text.length <= UNICODE_LIMIT
+            }
+        }
+        return septets <= GSM_LIMIT
+    }
+
+    private const val GSM_LIMIT = 160
+    private const val UNICODE_LIMIT = 70
+    private const val GSM_BASIC =
+        "@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?" +
+            "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+    private const val GSM_EXTENDED = "^{}\\[~]|€\u000C"
 }

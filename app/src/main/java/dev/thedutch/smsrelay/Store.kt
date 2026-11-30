@@ -109,9 +109,25 @@ class Store private constructor(context: Context) {
     fun sentToday(): Int =
         if (prefs.getString("count_day", "") == today()) prefs.getInt("count", 0) else 0
 
+    /** Counts one SMS about to be sent, and returns the day it was counted on. */
     @Synchronized
-    fun countSms() {
-        prefs.edit().putString("count_day", today()).putInt("count", sentToday() + 1).apply()
+    fun countSms(): String {
+        val day = today()
+        prefs.edit().putString("count_day", day).putInt("count", sentToday() + 1).apply()
+        return day
+    }
+
+    /** Takes back an SMS that failed, unless the count has started a new day since. */
+    @Synchronized
+    fun uncountSms(day: String) {
+        val sent = sentToday()
+        if (day != today() || sent == 0) return
+        prefs.edit().putInt("count", sent - 1).apply()
+    }
+
+    @Synchronized
+    fun resetCount() {
+        prefs.edit().putString("count_day", today()).putInt("count", 0).apply()
     }
 
     private fun today(): String = LocalDate.now().toString()
