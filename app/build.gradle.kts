@@ -13,8 +13,8 @@ android {
         applicationId = "dev.thedutch.smsrelay"
         minSdk = 28
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.19"
+        versionCode = 20
+        versionName = "0.20"
     }
 
     // The release key lives outside the repo. local.properties (not committed) names a file

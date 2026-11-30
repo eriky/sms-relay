@@ -280,11 +280,10 @@
 
                     <Button
                         android:id="@+id/limit_reset"
-                        style="@style/Btn.Link"
+                        style="@style/Btn.Soft"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="-12dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="14dp"
                         android:maxLines="1"
                         android:text="@string/limit_reset"
                         android:visibility="gone" />
