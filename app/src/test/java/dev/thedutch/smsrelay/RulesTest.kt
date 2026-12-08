@@ -228,4 +228,114 @@ class RulesTest {
         assertFalse(Rules.sameName("\u2764\uFE0F", "\uD83C\uDFB9"))
         assertFalse(Rules.sameName("\u2764\uFE0F", "Anna"))
     }
+
+    // Emoji are written as escapes: U+1F4B0 money bag, U+1F600 grinning, U+1F602 tears of joy,
+    // U+2764 U+FE0F red heart, U+1F44D thumbs up, U+1F389 party popper.
+
+    @Test
+    fun anEmojiNoLongerCostsNinetyCharacters() {
+        val body = "[bunq] \uD83D\uDCB0 Betaling ontvangen: \u20AC 13,99 van een energiebedrijf voor een kortingsfactuur"
+        val plain = Rules.plainSms(body)
+        assertEquals("[bunq] Betaling ontvangen: \u20AC 13,99 van een energiebedrijf voor een kortingsfactuur", plain)
+        // It now goes out whole, where it was cut to 70 before.
+        assertEquals(plain, Rules.fitOneSms(plain))
+    }
+
+    @Test
+    fun wellKnownEmojiBecomeTheirTypedForm() {
+        assertEquals("Thanks :D", Rules.plainSms("Thanks \uD83D\uDE00"))
+        assertEquals("Love you <3", Rules.plainSms("Love you \u2764\uFE0F"))
+        assertEquals("Ok (y)", Rules.plainSms("Ok\uD83D\uDC4D"))
+        // A skin tone is part of the same emoji.
+        assertEquals("(y)", Rules.plainSms("\uD83D\uDC4D\uD83C\uDFFD"))
+        // A typed form does not run into the next word, and keeps its full stop.
+        assertEquals(":D see you", Rules.plainSms("\uD83D\uDE00see you"))
+        assertEquals("Great :D.", Rules.plainSms("Great \uD83D\uDE00."))
+    }
+
+    @Test
+    fun repeatedEmojiAreSentOnce() {
+        assertEquals("Haha :D", Rules.plainSms("Haha \uD83D\uDE02\uD83D\uDE02\uD83D\uDE02"))
+        assertEquals("<3", Rules.plainSms("\u2764\uFE0F \u2764\uFE0F"))
+        assertEquals(":D <3", Rules.plainSms("\uD83D\uDE00\u2764\uFE0F"))
+    }
+
+    @Test
+    fun otherEmojiAreLeftOut() {
+        assertEquals("Well done!", Rules.plainSms("Well done \uD83C\uDF89!"))
+        assertEquals("Meet at 5", Rules.plainSms("Meet \uD83C\uDF89 at 5"))
+        // A family is several emoji joined by an invisible character; a flag is two letters.
+        assertEquals("Hi", Rules.plainSms("Hi \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 \uD83C\uDDF3\uD83C\uDDF1"))
+        // A digit in a box is still that digit.
+        assertEquals("Step 1", Rules.plainSms("Step 1\uFE0F\u20E3"))
+    }
+
+    @Test
+    fun typographyBecomesPlain() {
+        assertEquals("I'm \"here\" - ok...", Rules.plainSms("I\u2019m \u201Chere\u201D \u2013 ok\u2026"))
+        assertEquals("Utrecht -> Amsterdam", Rules.plainSms("Utrecht \u2192 Amsterdam"))
+        assertEquals("a b", Rules.plainSms("a\u00A0\u00A0b"))
+    }
+
+    @Test
+    fun accentsGoWhenThatMakesTheTextFit() {
+        assertEquals("Zoe is geinteresseerd", Rules.plainSms("Zo\u00EB is ge\u00EFnteresseerd"))
+        assertEquals("Francois", Rules.plainSms("Fran\u00E7ois"))
+        // These letters are in the SMS alphabet and stay.
+        assertEquals("\u00E9\u00E9n caf\u00E9 f\u00FCr \u00C5sa", Rules.plainSms("\u00E9\u00E9n caf\u00E9 f\u00FCr \u00C5sa"))
+    }
+
+    @Test
+    fun anotherScriptKeepsItsLetters() {
+        // Russian cannot fit the SMS alphabet, so nothing is gained by touching the accent.
+        val russian = "\u041F\u0440\u0438\u0432\u0435\u0442 Zo\u00EB"
+        assertEquals(russian, Rules.plainSms(russian))
+        assertEquals("$russian :D", Rules.plainSms("$russian \uD83D\uDE00"))
+    }
+
+    @Test
+    fun plainTextIsLeftAlone() {
+        val text = "Dinner at six? Bring 2 kg @ \u20AC 3,50 [ok] {x} ~ #1 100%"
+        assertEquals(text, Rules.plainSms(text))
+        assertEquals("line one\nline two", Rules.plainSms("line one\nline two"))
+    }
+
+    private fun chatSms(text: String, chat: String = "Sophie Jansen") =
+        Rules.oneSms(text) { Rules.smsBody("WhatsApp", chat, false, chat, it) }
+
+    @Test
+    fun aMessageThatFitsIsSentAsItCameIn() {
+        assertEquals("[WhatsApp] Sophie J.: Thanks \uD83D\uDE00", chatSms("Thanks \uD83D\uDE00"))
+        assertEquals("[WhatsApp] Sophie J.: \uD83C\uDF89\uD83C\uDF89", chatSms("\uD83C\uDF89\uD83C\uDF89"))
+        assertEquals("[WhatsApp] Sophie J.: Zo\u00EB komt ook \u2764\uFE0F", chatSms("Zo\u00EB komt ook \u2764\uFE0F"))
+    }
+
+    @Test
+    fun aMessageThatDoesNotFitIsRewrittenInsteadOfCut() {
+        val text = "\uD83D\uDCB0 Betaling ontvangen: \u20AC 13,99 van een energiebedrijf voor een kortingsfactuur"
+        assertEquals(
+            "[bunq] Betaling ontvangen: \u20AC 13,99 van een energiebedrijf voor een kortingsfactuur",
+            Rules.oneSms(text) { Rules.appBody("bunq", "", it) },
+        )
+        assertEquals(
+            "[WhatsApp] Sophie J.: See you tonight at the station, I'll bring Zoe :D <3",
+            chatSms("See you tonight at the station, I\u2019ll bring Zo\u00EB \uD83D\uDE00\u2764\uFE0F"),
+        )
+    }
+
+    @Test
+    fun aRewrittenMessageIsStillCutWhenItIsTooLong() {
+        val sms = chatSms("\uD83D\uDE00 " + "word ".repeat(60))
+        assertTrue(sms.startsWith("[WhatsApp] Sophie J.: :D word word"))
+        assertTrue(sms.endsWith("..."))
+        // Plain text gets the room of a plain SMS; the cut drops a trailing space before the dots.
+        assertTrue(sms.length.toString(), sms.length in 155..160)
+    }
+
+    @Test
+    fun aLongMessageOfOnlyUnknownEmojiDoesNotArriveEmpty() {
+        // Each party popper counts as two characters, so thirty of them do not fit.
+        assertEquals("[WhatsApp] Sophie J.: (emoji)", chatSms("\uD83C\uDF89".repeat(30)))
+        assertEquals("[WhatsApp] Sophie J.: (y)", chatSms("\uD83D\uDC4D".repeat(30)))
+    }
 }

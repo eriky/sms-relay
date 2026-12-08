@@ -45,7 +45,8 @@ Each forwarded notification is one SMS on your own plan.
 
 - Only messages that produce a notification are forwarded. A muted chat, or a chat that is open on screen, produces none.
 - Signal has to be set to show the name and message in its notifications.
-- A long message is cut to fit one SMS, and a photo arrives as the word "Photo".
+- A message that fits in one SMS is sent as it is. An SMS with an emoji only has room for 70 characters instead of 160, so a longer message is rewritten: each emoji becomes its typed form, such as :) or <3, or is left out, and curly quotes and accents are made plain.
+- A message that is still too long is cut to one SMS, and a photo arrives as the word "Photo".
 
 ## More
 

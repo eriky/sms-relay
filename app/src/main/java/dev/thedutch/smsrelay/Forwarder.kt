@@ -43,16 +43,18 @@ object Forwarder {
                 text = message.text,
                 allowed = allowed,
                 filter = Rules.filterHit(known?.filters.orEmpty(), message.sender, message.text),
-                body = if (incoming.app) {
-                    Rules.appBody(incoming.source, message.sender, message.text)
-                } else {
-                    Rules.smsBody(
-                        tag = incoming.source,
-                        chat = incoming.chatName,
-                        group = incoming.group,
-                        sender = message.sender,
-                        text = message.text,
-                    )
+                body = { text ->
+                    if (incoming.app) {
+                        Rules.appBody(incoming.source, message.sender, text)
+                    } else {
+                        Rules.smsBody(
+                            tag = incoming.source,
+                            chat = incoming.chatName,
+                            group = incoming.group,
+                            sender = message.sender,
+                            text = text,
+                        )
+                    }
                 },
             )
         }
@@ -103,13 +105,15 @@ object Forwarder {
             text = context.getString(R.string.missed_call_text, time, if (name.isBlank()) "" else number).trim(),
             allowed = true,
             filter = null,
-            body = Rules.missedCallBody(
-                name,
-                number,
-                time,
-                context.getString(R.string.sms_missed_call),
-                context.getString(R.string.sms_private_number),
-            ),
+            body = {
+                Rules.missedCallBody(
+                    name,
+                    number,
+                    time,
+                    context.getString(R.string.sms_missed_call),
+                    context.getString(R.string.sms_private_number),
+                )
+            },
         )
     }
 
@@ -131,7 +135,10 @@ object Forwarder {
         )
     }
 
-    /** Logs one item and sends its SMS unless a rule blocks it. */
+    /**
+     * Logs one item and sends its SMS unless a rule blocks it. [body] makes the SMS from the
+     * message text, which is rewritten first when it would not fit as it came in.
+     */
     private fun deliver(
         context: Context,
         store: Store,
@@ -142,7 +149,7 @@ object Forwarder {
         text: String,
         allowed: Boolean,
         filter: String?,
-        body: String,
+        body: (String) -> String,
     ) {
         val number = store.number
         var outcome = Rules.blockReason(
@@ -184,7 +191,7 @@ object Forwarder {
                     .putExtra(EXTRA_COUNT_DAY, day),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            smsManager(context).sendTextMessage(number, null, Rules.fitOneSms(body), sent, null)
+            smsManager(context).sendTextMessage(number, null, Rules.oneSms(text, body), sent, null)
         } catch (e: Exception) {
             store.setOutcome(id, Outcome.FAILED, e.message ?: e.javaClass.simpleName)
             store.uncountSms(day)
