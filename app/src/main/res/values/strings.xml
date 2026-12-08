@@ -108,6 +108,17 @@
     <string name="hidden_apps">Hidden apps: %1$d</string>
     <string name="hidden_title">Tap an app to show it again</string>
 
+    <string name="add_chat">Add a chat by name</string>
+    <string name="add_chat_explain">For a chat that is not in the list yet, such as someone who rarely writes. Enter the name as your messaging app shows it. The chat is switched on when its first message arrives, and that message is forwarded.</string>
+    <string name="add_chat_hint">Name of the person or group</string>
+    <string name="add_chat_add">Add</string>
+    <string name="add_chat_contact">Pick a contact</string>
+    <string name="add_chat_no_contacts">This phone has no contacts app to pick from. Type the name instead.</string>
+    <string name="add_chat_known">%1$s is already in the list. It is switched on now.</string>
+    <string name="waiting_meta">Waiting for a first message</string>
+    <string name="waiting_explain">You added this chat by name. When a chat with this name sends a message, in any app, that message is forwarded and the chat gets its own entry under its app.</string>
+    <string name="waiting_remove">Remove</string>
+
     <string name="filter_title">Filter out</string>
     <string name="filter_explain">Notifications from %1$s that contain this text are not forwarded.</string>
     <string name="filter_hint">Text to filter out</string>

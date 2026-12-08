@@ -19,6 +19,7 @@ The app has three tabs: **Forwarding** (on/off, target number, daily limit, miss
 - **Reading notifications.** `MessageListener` is a `NotificationListenerService`. Once you allow notification access, Android hands it every notification of every app. It skips notifications that are in progress, such as music, navigation and downloads.
 - **Chats and apps.** A notification that carries a list of messages is a conversation, and each conversation gets its own entry: one per WhatsApp or Signal chat, and the same for any other messaging app. Every other notification is filed under its app, one entry per app.
 - **Whitelist.** Every app or chat that produces a notification is added to the list on the main screen, switched off. Switch one on to forward it. Notifications that are already on screen when access is granted are added too, without being sent.
+- **Chats that have not written yet.** A chat only shows up after its first notification, which is too late for someone who rarely writes. "Add a chat by name" below the list takes the name of a person or group, typed or picked from the phone's contacts. The entry waits at the top of the list. When a chat with that name sends a message, in any app, the chat is switched on and that message is forwarded; from then on it is a normal entry under its app. The name has to be the one the messaging app shows, but letter case, accents, spaces, punctuation and emoji are ignored. Picking a contact needs no contacts permission: Android hands over only the contact you pick.
 - **Finding your way.** Entries that are switched on are listed first, each with its app's icon. Of the entries that are off, the eight most recent are shown, with a button for the rest. The whitelist and the history each have a search field, and History can be limited to whitelisted apps and chats or to what was sent. Showing the icons needs the permission to see which apps are installed.
 - **Grouped by app.** The chats of one app sit together under the app's row. Closed, an app shows only the chats that are on; tap the row to see them all.
 - **Hidden apps.** Hold an app or one of its entries, or tap one of its notifications under History, and choose "Hide app". A hidden app is ignored completely: not listed, not kept in History and not forwarded. "Hidden apps" below the whitelist brings it back.
@@ -78,13 +79,14 @@ adb shell "cmd notification post -S messaging --conversation 'Family' --message 
 adb shell "cmd notification post -S bigtext -t 'School' n1 'Nieuwsbrief week 12'"
 ```
 
-This is how the app was tested, on an Android 15 emulator: chats appear in the whitelist, a ticked chat is forwarded, a long message with an emoji is cut to one SMS, and the third message is refused at a limit of two. Filters were tested the same way: a notification with a filtered word is held back and the next one without it passes.
+This is how the app was tested, on an Android 15 emulator: chats appear in the whitelist, a ticked chat is forwarded, a long message with an emoji is cut to one SMS, and the third message is refused at a limit of two. Filters were tested the same way: a notification with a filtered word is held back and the next one without it passes. So was adding a chat by name, on an Android 16 emulator: a name typed in lower case was matched to the chat's first message, which was sent, while another chat stayed off.
 
 ## Not tested yet
 
 The app has not run against the real WhatsApp or Signal apps. These points need a check on a real phone:
 
 - That each app's notifications carry the message list this app reads, and that the chat's shortcut id is stable. The app falls back to the chat name as the identity when there is no shortcut id, so a renamed chat would then show up as a new one.
+- That a chat's notification carries the same name as the phone's contacts. "Add a chat by name" relies on it when you pick a contact.
 - Group titles. WhatsApp sometimes adds an unread count such as "(3 messages)"; the app strips that, but other title formats may exist.
 - Real SMS delivery, and whether the phone maker's battery saver stops the listener.
 
@@ -92,6 +94,7 @@ The app has not run against the real WhatsApp or Signal apps. These points need 
 
 - Only messages that produce a notification are seen. Muted chats and chats that are open on the phone are missed.
 - Signal must be set to show name and message in notifications.
+- A chat added by name is found by its name alone. If chats in two apps share that name, only the first one to send a message is switched on.
 - Every notification the app sees is kept in its History list on the phone, including ones from apps that are not switched on. That can include one-time codes.
 - An app that updates one notification repeatedly with new text produces one entry per update.
 - Media arrives as whatever the notification says, for example "Photo".

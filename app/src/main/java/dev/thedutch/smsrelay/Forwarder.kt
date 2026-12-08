@@ -29,7 +29,9 @@ object Forwarder {
         }
         if (fresh.isEmpty()) return
 
-        val allowed = known?.allowed ?: false
+        // A chat the user added by name is switched on by its first message.
+        val expected = !incoming.app && store.takeExpected(incoming.chatName)
+        val allowed = expected || (known?.allowed ?: false)
         for (message in fresh) {
             deliver(
                 context = context,
@@ -54,7 +56,7 @@ object Forwarder {
                 },
             )
         }
-        store.saveChat(seenChat(incoming, store.chat(incoming.key)))
+        store.saveChat(seenChat(incoming, store.chat(incoming.key), expected))
     }
 
     /**
@@ -65,17 +67,21 @@ object Forwarder {
     fun remember(context: Context, incoming: Incoming) {
         val store = Store.get(context)
         if (Rules.packageOf(incoming.key) in store.hidden()) return
-        if (store.chat(incoming.key) == null) store.saveChat(seenChat(incoming, null))
+        // A chat that was added by name is switched on, but what is on screen is still not sent.
+        val expected = !incoming.app && store.takeExpected(incoming.chatName)
+        if (store.chat(incoming.key) == null) store.saveChat(seenChat(incoming, null, expected))
+        else if (expected) store.setAllowed(incoming.key, true)
     }
 
-    private fun seenChat(incoming: Incoming, known: Chat?): Chat {
+    /** [expected] is true when the user added this chat by name and it now turns up. */
+    private fun seenChat(incoming: Incoming, known: Chat?, expected: Boolean): Chat {
         val last = incoming.messages.maxBy { it.time }
         return Chat(
             key = incoming.key,
             name = incoming.chatName,
             source = incoming.source,
             group = incoming.group,
-            allowed = known?.allowed ?: false,
+            allowed = expected || (known?.allowed ?: false),
             lastTime = maxOf(last.time, known?.lastTime ?: 0),
             lastText = last.text,
             app = incoming.app,

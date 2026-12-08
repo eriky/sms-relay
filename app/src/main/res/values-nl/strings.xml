@@ -98,6 +98,17 @@
     <string name="hidden_apps">Verborgen apps: %1$d</string>
     <string name="hidden_title">Tik op een app om hem weer te tonen</string>
 
+    <string name="add_chat">Chat toevoegen op naam</string>
+    <string name="add_chat_explain">Voor een chat die nog niet in de lijst staat, bijvoorbeeld van iemand die zelden iets stuurt. Vul de naam in zoals je berichten-app die toont. De chat gaat aan zodra het eerste bericht binnenkomt, en dat bericht wordt doorgestuurd.</string>
+    <string name="add_chat_hint">Naam van de persoon of groep</string>
+    <string name="add_chat_add">Toevoegen</string>
+    <string name="add_chat_contact">Contact kiezen</string>
+    <string name="add_chat_no_contacts">Deze telefoon heeft geen contacten-app om uit te kiezen. Typ de naam zelf.</string>
+    <string name="add_chat_known">%1$s staat al in de lijst en is nu aangezet.</string>
+    <string name="waiting_meta">Wacht op een eerste bericht</string>
+    <string name="waiting_explain">Je hebt deze chat op naam toegevoegd. Zodra een chat met deze naam een bericht stuurt, in welke app dan ook, wordt dat bericht doorgestuurd en krijgt de chat een eigen regel onder zijn app.</string>
+    <string name="waiting_remove">Verwijderen</string>
+
     <string name="filter_title">Wegfilteren</string>
     <string name="filter_explain">Meldingen van %1$s met deze tekst worden niet doorgestuurd.</string>
     <string name="filter_hint">Tekst om weg te filteren</string>

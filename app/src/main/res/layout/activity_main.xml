@@ -572,6 +572,16 @@
                 </LinearLayout>
 
                 <Button
+                    android:id="@+id/add_chat"
+                    style="@style/Btn.Soft"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="12dp"
+                    android:maxLines="1"
+                    android:text="@string/add_chat" />
+
+                <Button
                     android:id="@+id/hidden_apps"
                     style="@style/Btn.Link"
                     android:layout_width="wrap_content"

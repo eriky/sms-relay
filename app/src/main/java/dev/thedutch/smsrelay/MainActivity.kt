@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.StatusBarManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.res.Configuration
@@ -15,9 +16,11 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.provider.Settings
 import android.telephony.SmsManager
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.text.format.DateUtils
 import android.view.View
@@ -48,6 +51,9 @@ class MainActivity : Activity() {
     private var logFilter = LogFilter.ALL
     private var logShown = LOG_PAGE
     private var showAllChats = false
+
+    /** What the "add a chat" dialog held when it made way for the contact picker. */
+    private var typedName = ""
 
     /** The apps whose chats are all listed, not only the ones that are on. */
     private val expanded = HashSet<String>()
@@ -187,6 +193,7 @@ class MainActivity : Activity() {
             showAllChats = true
             renderChats()
         }
+        findViewById<Button>(R.id.add_chat).setOnClickListener { addChat(query) }
         findViewById<Button>(R.id.hidden_apps).setOnClickListener {
             val apps = store.hidden().toList().sortedBy { it.second.lowercase() }
             AlertDialog.Builder(this)
@@ -321,6 +328,19 @@ class MainActivity : Activity() {
         render()
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_CONTACT) return
+        // The picker lends access to the one contact that was picked: no contacts permission needed.
+        val picked = data?.data?.takeIf { resultCode == RESULT_OK }?.let { uri ->
+            runCatching {
+                contentResolver.query(uri, arrayOf(ContactsContract.Contacts.DISPLAY_NAME), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            }.getOrNull()
+        }
+        addChat(picked ?: typedName)
+    }
+
     private fun setAreaHere() {
         val button = findViewById<Button>(R.id.area_here)
         button.isEnabled = false
@@ -443,6 +463,9 @@ class MainActivity : Activity() {
     private sealed class Row {
         data class App(val pkg: String, val name: String, val total: Int, val on: Int, val open: Boolean) : Row()
         data class Entry(val chat: Chat, val child: Boolean) : Row()
+
+        /** A chat that was added by name and has not sent anything yet. */
+        data class Waiting(val name: String) : Row()
     }
 
     private fun renderChats() {
@@ -460,7 +483,9 @@ class MainActivity : Activity() {
             .groupBy { Rules.packageOf(it.key) }
         val searching = query.isNotEmpty()
 
+        val waiting = store.expected()
         val rows = ArrayList<Row>()
+        waiting.filter { matches(query, it) }.forEach { rows += Row.Waiting(it) }
         var offApps = 0
         var more = 0
         for ((pkg, chats) in groups) {
@@ -484,9 +509,14 @@ class MainActivity : Activity() {
 
         val empty = findViewById<TextView>(R.id.no_chats)
         empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
-        empty.setText(if (all.isEmpty()) R.string.no_chats else R.string.no_match)
+        empty.setText(if (all.isEmpty() && waiting.isEmpty()) R.string.no_chats else R.string.no_match)
         findViewById<TextView>(R.id.chats_count).text =
-            if (all.isEmpty()) "" else getString(R.string.chats_count, all.count { it.allowed }, all.size)
+            if (all.isEmpty() && waiting.isEmpty()) "" else getString(
+                R.string.chats_count,
+                // A chat that is being waited for is on, like its row shows.
+                all.count { it.allowed } + waiting.size,
+                all.size + waiting.size,
+            )
         val moreButton = findViewById<Button>(R.id.more_chats)
         moreButton.visibility = if (more > 0) View.VISIBLE else View.GONE
         moreButton.text = resources.getQuantityString(R.plurals.more_chats, more, more)
@@ -496,6 +526,7 @@ class MainActivity : Activity() {
             when (row) {
                 is Row.App -> "$row:$searching"
                 is Row.Entry -> with(row.chat) { "$key:$name:${lastTime / 60_000}:$lastText:$filters:${row.child}" }
+                is Row.Waiting -> "$row"
             }
         }
         if (shown == shownChats && list.childCount == rows.size * 2 - 1) return
@@ -508,6 +539,7 @@ class MainActivity : Activity() {
                 when (row) {
                     is Row.App -> appRow(list, row, searching)
                     is Row.Entry -> chatRow(list, row.chat, row.child)
+                    is Row.Waiting -> waitingRow(list, row.name)
                 }
             )
         }
@@ -585,6 +617,96 @@ class MainActivity : Activity() {
             store.setAllowed(chat.key, allowed.isChecked)
         }
         return row
+    }
+
+    /** Looks like a chat that is on; tapping it offers to take it off the list again. */
+    private fun waitingRow(list: LinearLayout, name: String): View {
+        val row = layoutInflater.inflate(R.layout.row_chat, list, false)
+        row.findViewById<TextView>(R.id.badge).apply {
+            text = name.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(getColor(R.color.badge_other))
+            }
+        }
+        row.findViewById<TextView>(R.id.name).text = name
+        val meta = row.findViewById<TextView>(R.id.meta)
+        meta.setText(R.string.waiting_meta)
+        row.findViewById<View>(R.id.preview).visibility = View.GONE
+        row.findViewById<Switch>(R.id.allowed).isChecked = true
+        row.contentDescription = "$name. ${meta.text}"
+        val ask = {
+            AlertDialog.Builder(this)
+                .setTitle(name)
+                .setMessage(R.string.waiting_explain)
+                .setPositiveButton(R.string.waiting_remove) { _, _ -> store.removeExpected(name) }
+                .setNegativeButton(R.string.close, null)
+                .show()
+        }
+        row.setOnClickListener { ask() }
+        row.setOnLongClickListener {
+            ask()
+            true
+        }
+        return row
+    }
+
+    /**
+     * Asks for the name of a chat that has not sent anything since the app was installed, so it
+     * can be switched on ahead of its first message.
+     */
+    private fun addChat(prefill: String) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(8))
+        }
+        box.addView(styled(R.style.Text).apply { setText(R.string.add_chat_explain) })
+        val field = EditText(this).apply {
+            setHint(R.string.add_chat_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME or
+                InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setText(prefill)
+            setSelection(text.length)
+        }
+        box.addView(field)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_chat)
+            .setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton(R.string.add_chat_add) { _, _ -> addByName(field.text.toString()) }
+            .setNegativeButton(R.string.close, null)
+            // The contact's name is the name a messaging app shows, without the risk of a typo.
+            .setNeutralButton(R.string.add_chat_contact) { _, _ ->
+                typedName = field.text.toString()
+                try {
+                    startActivityForResult(
+                        Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI),
+                        REQUEST_CONTACT,
+                    )
+                } catch (e: ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.add_chat_no_contacts, Toast.LENGTH_LONG).show()
+                    addChat(typedName)
+                }
+            }
+            .show()
+    }
+
+    private fun addByName(typed: String) {
+        val name = typed.trim()
+        if (name.isEmpty()) return
+        val hiddenApps = store.hidden()
+        // A chat that is already listed will not send a first message again: switch it on now.
+        val known = store.chats().filter {
+            !it.app && Rules.packageOf(it.key) !in hiddenApps && Rules.sameName(name, it.name)
+        }
+        if (known.isEmpty()) {
+            store.addExpected(name)
+        } else {
+            known.forEach { store.setAllowed(it.key, true) }
+            Toast.makeText(this, getString(R.string.add_chat_known, known.first().name), Toast.LENGTH_LONG).show()
+        }
+        // The search is often what failed to find the chat; it must not hide the new row too.
+        findViewById<EditText>(R.id.search).setText("")
     }
 
     private fun confirmHide(pkg: String, name: String) {
@@ -840,5 +962,6 @@ class MainActivity : Activity() {
         const val REQUEST_CALL_LOG = 2
         const val REQUEST_LOCATION = 3
         const val REQUEST_BACKGROUND_LOCATION = 4
+        const val REQUEST_CONTACT = 5
     }
 }

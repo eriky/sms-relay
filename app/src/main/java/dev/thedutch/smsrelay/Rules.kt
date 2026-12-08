@@ -1,5 +1,7 @@
 package dev.thedutch.smsrelay
 
+import java.text.Normalizer
+
 /** What happened to one incoming message. Stored by name in the log; the screen shows a label. */
 enum class Outcome {
     SENDING,
@@ -89,6 +91,21 @@ object Rules {
     /** Returns the first filter found in the title or text, ignoring case, or null. */
     fun filterHit(filters: List<String>, title: String, text: String): String? =
         filters.firstOrNull { it.isNotBlank() && "$title\n$text".contains(it.trim(), ignoreCase = true) }
+
+    /**
+     * Whether a chat goes by the name the user typed to add it before its first message.
+     * Letter case, accents, spaces, punctuation and emoji are ignored, so "jose" finds
+     * "José 🎹": a near miss would go unnoticed until the message that mattered stayed behind.
+     */
+    fun sameName(typed: String, chatName: String): Boolean {
+        val key = nameKey(typed)
+        // A name of only emoji or signs has nothing left to compare, so it has to match as typed.
+        if (key.isEmpty()) return typed.isNotBlank() && typed.trim() == chatName.trim()
+        return key == nameKey(chatName)
+    }
+
+    private fun nameKey(name: String): String =
+        Normalizer.normalize(name, Normalizer.Form.NFD).filter { it.isLetterOrDigit() }.lowercase()
 
     /** The package of the app behind a whitelist key: "app:<package>" or "<package>:<chat id>". */
     fun packageOf(key: String): String =

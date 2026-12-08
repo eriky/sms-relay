@@ -11,7 +11,7 @@ SMS Relay is not in the Play Store, so you install the APK file yourself. It nee
 5. Open the app and tap **Allow notification access**, then switch on SMS Relay in the list.
 6. Tap **Allow sending SMS**.
 7. On the Forwarding tab, enter the number to send to and set the daily limit.
-8. Wait for notifications to come in. Each app and chat appears on the Whitelist tab, switched off. Switch on what you want forwarded.
+8. Wait for notifications to come in. Each app and chat appears on the Whitelist tab, switched off. Switch on what you want forwarded. For someone who rarely writes, tap **Add a chat by name** below the list and enter the name as your messaging app shows it: the chat is switched on when its first message arrives.
 
 Optional: switch on **Missed calls** on the Forwarding tab, set a place where forwarding switches on by itself, and add the on/off tile to Quick Settings with the button at the bottom of that tab.
 

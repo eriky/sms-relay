@@ -198,6 +198,40 @@ class Store private constructor(context: Context) {
         prefs.edit().remove("chats").apply()
     }
 
+    // --- chats added by name, waiting for their first message ---
+
+    @Synchronized
+    fun expected(): List<String> {
+        val arr = JSONArray(prefs.getString("expected", "[]") ?: "[]")
+        return (0 until arr.length()).map { arr.optString(it) }
+    }
+
+    @Synchronized
+    fun addExpected(name: String) {
+        val text = name.trim()
+        if (text.isEmpty() || expected().any { Rules.sameName(it, text) }) return
+        saveExpected(expected() + text)
+    }
+
+    @Synchronized
+    fun removeExpected(name: String) {
+        saveExpected(expected() - name)
+    }
+
+    /** Whether a chat with this name was being waited for. If so, the wait is over. */
+    @Synchronized
+    fun takeExpected(chatName: String): Boolean {
+        val all = expected()
+        val rest = all.filterNot { Rules.sameName(it, chatName) }
+        if (rest.size == all.size) return false
+        saveExpected(rest)
+        return true
+    }
+
+    private fun saveExpected(names: List<String>) {
+        prefs.edit().putString("expected", JSONArray(names).toString()).apply()
+    }
+
     // --- hidden apps: package name to the app's name ---
 
     @Synchronized

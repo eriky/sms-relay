@@ -1,6 +1,7 @@
 package dev.thedutch.smsrelay
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -200,5 +201,31 @@ class RulesTest {
     fun emojiIsNotCutInHalf() {
         val cut = Rules.fitOneSms("x".repeat(65) + "\uD83D\uDCB0".repeat(10))
         assertTrue(!cut.removeSuffix("...").last().isHighSurrogate())
+    }
+
+    @Test
+    fun findsAChatByTheNameThatWasTyped() {
+        assertTrue(Rules.sameName("Piano teacher", "Piano teacher"))
+        assertTrue(Rules.sameName(" piano  teacher ", "Piano Teacher"))
+        // Accents, emoji and punctuation are hard to type the same way twice.
+        assertTrue(Rules.sameName("jose", "José \uD83C\uDFB9"))
+        assertTrue(Rules.sameName("Jan-Willem de Vries", "Jan Willem de Vries"))
+        // A sender who is not a contact shows as a number, however the app spaces it.
+        assertTrue(Rules.sameName("+31612345678", "+31 6 12345678"))
+    }
+
+    @Test
+    fun aDifferentNameIsNotTheSameChat() {
+        assertFalse(Rules.sameName("Anna", "Anna Visser"))
+        assertFalse(Rules.sameName("Anna Visser", "Anna"))
+        assertFalse(Rules.sameName("", "Anna"))
+        assertFalse(Rules.sameName("  ", ""))
+    }
+
+    @Test
+    fun aNameOfOnlyEmojiHasToMatchAsTyped() {
+        assertTrue(Rules.sameName("\u2764\uFE0F", " \u2764\uFE0F "))
+        assertFalse(Rules.sameName("\u2764\uFE0F", "\uD83C\uDFB9"))
+        assertFalse(Rules.sameName("\u2764\uFE0F", "Anna"))
     }
 }
