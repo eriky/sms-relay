@@ -212,6 +212,9 @@ class MainActivity : Activity() {
             render()
         }
         findViewById<Button>(R.id.area_background).setOnClickListener { askBackgroundLocation() }
+        findViewById<View>(R.id.summary_row).setOnClickListener {
+            if (store.arrivalSummary) store.arrivalSummary = false else ArrivalSummary.enable(this)
+        }
         val radii = findViewById<LinearLayout>(R.id.area_radii)
         for (meters in Area.RADII) {
             val chip = chip(if (meters >= 1000) "${meters / 1000} km" else "$meters m")
@@ -379,6 +382,8 @@ class MainActivity : Activity() {
         for ((index, meters) in Area.RADII.withIndex()) {
             select(radii.getChildAt(index) as TextView, store.areaRadius == meters)
         }
+        findViewById<View>(R.id.summary_row).visibility = if (center == null) View.GONE else View.VISIBLE
+        findViewById<Switch>(R.id.summary_switch).isChecked = store.arrivalSummary
         findViewById<View>(R.id.area_remove).visibility = if (center == null) View.GONE else View.VISIBLE
         findViewById<View>(R.id.area_warning).visibility =
             if (center != null && !Area.canUseInBackground(this)) View.VISIBLE else View.GONE
@@ -731,10 +736,10 @@ class MainActivity : Activity() {
         val found = all.filter { entry ->
             matches(logQuery, entry.chat, entry.sender, entry.text, entry.source) && when (logFilter) {
                 LogFilter.ALL -> true
-                // A missed call has no whitelist entry; its own switch was on when it was logged.
+                // These have no whitelist entry; their own switch was on when they were logged.
                 // Entries logged by older versions have no key either, and are left out.
                 LogFilter.ON -> entry.key in on || entry.source == Forwarder.SOURCE_CALL ||
-                    entry.source == Forwarder.SOURCE_AREA
+                    entry.source == Forwarder.SOURCE_AREA || entry.source == Forwarder.SOURCE_OWN
                 LogFilter.SENT -> entry.outcome == Outcome.SENT || entry.outcome == Outcome.SENDING
             }
         }
