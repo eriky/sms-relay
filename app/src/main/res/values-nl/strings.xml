@@ -48,10 +48,7 @@
     <string name="outcome_area_on">Doorsturen aangezet</string>
     <string name="outcome_area_off">Doorsturen uitgezet</string>
 
-    <string name="summary_title">Overzicht bij aankomst</string>
-    <string name="summary_hint">Stuurt één sms met wie er schreef of belde terwijl doorsturen uit stond. Telt mee voor de daglimiet.</string>
     <!-- SMS texts. Plain characters only, to fit 160 per SMS. -->
-    <string name="sms_summary">[SMS Relay] %1$d ontvangen terwijl doorsturen uit stond: %2$s</string>
     <string name="sms_budget">[sms-budget %1$d/%2$d]</string>
     <string name="sms_limit_notice">[SMS Relay] De daglimiet van %1$d sms is bereikt. Er wachten meer berichten op je telefoon. Morgen gaat het doorsturen verder.</string>
 

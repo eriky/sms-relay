@@ -6,14 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The SMSes that the app writes itself. */
+/** The texts that the app itself adds to the SMS traffic. */
 class OwnSmsTest {
-    @Test
-    fun summaryCountsPerChatWithTheBusiestFirst() {
-        assertEquals("Family (2), Anna V.", ArrivalSummary.overview(listOf("Anna V.", "Family", "Family")))
-        assertEquals("Anna V.", ArrivalSummary.overview(listOf("Anna V.")))
-    }
-
     @Test
     fun noteIsOnlyAddedWhenItFitsInOneSms() {
         assertEquals("Hello [last]", Rules.withNote("Hello", "[last]"))
@@ -34,7 +28,6 @@ class OwnSmsTest {
             assertTrue(notice, notice.length > 70 && Rules.fitsOneSms(notice))
             // A note with a character outside the SMS alphabet would hardly ever fit.
             assertTrue(Rules.fitsOneSms("a".repeat(100) + text("sms_budget").format(100, 100)))
-            assertTrue(Rules.fitsOneSms(text("sms_summary").format(200, "a".repeat(80))))
         }
     }
 }
