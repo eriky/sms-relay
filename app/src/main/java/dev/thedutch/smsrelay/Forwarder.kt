@@ -117,23 +117,6 @@ object Forwarder {
         )
     }
 
-    /** Sends the summary of [count] messages that came in while forwarding was off. */
-    @Synchronized
-    fun summary(context: Context, count: Int, overview: String) {
-        deliver(
-            context = context,
-            store = Store.get(context),
-            key = "",
-            source = SOURCE_OWN,
-            chat = context.getString(R.string.summary_title),
-            sender = "",
-            text = overview,
-            allowed = true,
-            filter = null,
-            body = { context.getString(R.string.sms_summary, count, it) },
-        )
-    }
-
     /** Notes in the history that the area switched forwarding on or off. */
     @Synchronized
     fun logArea(context: Context, reason: String, enabled: Boolean) {
@@ -283,7 +266,7 @@ object Forwarder {
     const val SOURCE_CALL = "Call"
     const val SOURCE_AREA = "Area"
 
-    /** The app's own SMSes: the summary and the notice about the limit. */
+    /** The app's own SMS: the notice that the limit is reached. */
     const val SOURCE_OWN = "SMS Relay"
 }
 

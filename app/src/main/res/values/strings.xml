@@ -56,10 +56,7 @@
     <string name="outcome_area_on">Forwarding switched on</string>
     <string name="outcome_area_off">Forwarding switched off</string>
 
-    <string name="summary_title">Summary on arrival</string>
-    <string name="summary_hint">Sends one SMS that says who wrote or called while forwarding was off. It counts toward the daily limit.</string>
     <!-- SMS texts. Plain characters only, to fit 160 per SMS. -->
-    <string name="sms_summary">[SMS Relay] %1$d received while forwarding was off: %2$s</string>
     <string name="sms_budget">[SMS budget %1$d/%2$d]</string>
     <string name="sms_limit_notice">[SMS Relay] Daily limit of %1$d SMS reached. More messages are waiting on your phone. Forwarding resumes tomorrow.</string>
 

@@ -98,15 +98,6 @@ class Store private constructor(context: Context) {
         get() = prefs.getBoolean("area_background", false)
         set(value) = prefs.edit().putBoolean("area_background", value).apply()
 
-    /** Whether arriving sends a summary, and the last log entry an earlier one covered. */
-    var arrivalSummary: Boolean
-        get() = prefs.getBoolean("arrival_summary", false)
-        set(value) = prefs.edit().putBoolean("arrival_summary", value).apply()
-
-    var summarySeenUntil: Long
-        get() = prefs.getLong("summary_seen_until", 0)
-        set(value) = prefs.edit().putLong("summary_seen_until", value).apply()
-
     // --- daily counter ---
 
     @Synchronized
@@ -310,10 +301,6 @@ class Store private constructor(context: Context) {
         prefs.edit().putLong("next_id", id + 1).apply()
         return id
     }
-
-    /** The id of the newest log entry so far. */
-    @Synchronized
-    fun lastId(): Long = prefs.getLong("next_id", 1) - 1
 
     private fun saveLog(entries: List<LogEntry>) {
         val arr = JSONArray()
