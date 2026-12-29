@@ -43,6 +43,8 @@
     <string name="area_log_chat">Locatie</string>
     <string name="area_arrived">De telefoon is in het gebied aangekomen.</string>
     <string name="area_left">De telefoon heeft het gebied verlaten.</string>
+    <string name="area_rechecking">Opnieuw controleren of de telefoon in het gebied is.</string>
+    <string name="area_no_access">De app heeft geen toegang tot de locatie.</string>
     <string name="outcome_area_on">Doorsturen aangezet</string>
     <string name="outcome_area_off">Doorsturen uitgezet</string>
 

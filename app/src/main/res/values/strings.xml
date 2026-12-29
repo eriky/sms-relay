@@ -51,6 +51,8 @@
     <string name="area_log_chat">Location</string>
     <string name="area_arrived">The phone arrived in the area.</string>
     <string name="area_left">The phone left the area.</string>
+    <string name="area_rechecking">Checking again whether the phone is in the area.</string>
+    <string name="area_no_access">The app has no access to the location.</string>
     <string name="outcome_area_on">Forwarding switched on</string>
     <string name="outcome_area_off">Forwarding switched off</string>
 

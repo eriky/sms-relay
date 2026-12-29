@@ -125,8 +125,6 @@ class MainActivity : Activity() {
 
         findViewById<View>(R.id.hero).setOnClickListener {
             store.enabled = !store.enabled
-            // A choice made by hand: leaving the area must not undo it.
-            store.areaAuto = false
             ForwardTile.refresh(this)
         }
 

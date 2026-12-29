@@ -15,7 +15,8 @@ import android.os.Bundle
 import android.os.Looper
 
 /**
- * Switches forwarding on when the phone arrives in an area and off when it leaves.
+ * Switches forwarding on when the phone arrives in an area and off when it leaves, whatever
+ * the user chose by hand before. A choice made by hand lasts until the next of these two.
  *
  * It uses Android's own proximity alerts, not Google's geofencing library, so it also works
  * on phones without Google services. Android drops the alert at a reboot and when the app is
@@ -47,10 +48,14 @@ object Area {
     }
 
     fun remove(context: Context) {
+        unregister(context)
+        Store.get(context).clearArea()
+    }
+
+    private fun unregister(context: Context) {
         val alert = alert(context)
         runCatching { locationManager(context).removeProximityAlert(alert) }
         alert.cancel()
-        Store.get(context).clearArea()
     }
 
     /**
@@ -58,15 +63,25 @@ object Area {
      * again makes Android forget whether the phone is inside, so it is only done when needed.
      * The alert's PendingIntent disappears together with the alert, which shows whether it is
      * still there.
+     *
+     * A new alert reports an arrival if the phone is inside, but nothing if it is outside. So a
+     * phone that was inside counts as having left until then. Otherwise a phone that left while there
+     * was no alert, for example while it was switched off, would keep forwarding.
      */
     @SuppressLint("MissingPermission")
     fun watch(context: Context, force: Boolean = false) {
         val store = Store.get(context)
         val center = store.area() ?: return
-        if (!canUse(context)) return
+        if (!canUse(context)) {
+            // Without location access nothing would report that the phone leaves.
+            unregister(context)
+            if (store.areaInside) apply(context, entering = false, R.string.area_no_access)
+            return
+        }
         val background = canUseInBackground(context)
         if (!force && store.areaBackground == background && alertExists(context)) return
 
+        if (store.areaInside) apply(context, entering = false, R.string.area_rechecking)
         val manager = locationManager(context)
         try {
             manager.removeProximityAlert(alert(context))
@@ -74,23 +89,21 @@ object Area {
         } catch (e: SecurityException) {
             return
         }
-        // Android reports the phone as arriving if it is already inside.
-        store.areaInside = false
         store.areaBackground = background
     }
 
     /** Applies an arrival or a departure that Android reported. */
-    fun handle(context: Context, entering: Boolean) {
+    fun handle(context: Context, entering: Boolean) =
+        apply(context, entering, if (entering) R.string.area_arrived else R.string.area_left)
+
+    /** [reason] is what the history says if this switches forwarding on or off. */
+    private fun apply(context: Context, entering: Boolean, reason: Int) {
         val store = Store.get(context)
-        val before = Rules.AreaState(store.enabled, store.areaAuto, store.areaInside)
-        val after = Rules.areaEvent(before, entering)
-        store.enabled = after.enabled
-        store.areaAuto = after.auto
-        store.areaInside = after.inside
-        if (after.enabled != before.enabled) {
-            Forwarder.logArea(context, entering, after.enabled)
-            ForwardTile.refresh(context)
-        }
+        store.areaInside = entering
+        if (store.enabled == entering) return
+        store.enabled = entering
+        Forwarder.logArea(context, context.getString(reason), entering)
+        ForwardTile.refresh(context)
     }
 
     /** Finds where the phone is now, once. Calls [done] with null when that fails. */
