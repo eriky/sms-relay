@@ -119,7 +119,7 @@ object Forwarder {
 
     /** Notes in the history that the area switched forwarding on or off. */
     @Synchronized
-    fun logArea(context: Context, entering: Boolean, enabled: Boolean) {
+    fun logArea(context: Context, reason: String, enabled: Boolean) {
         val store = Store.get(context)
         store.addLog(
             LogEntry(
@@ -128,7 +128,7 @@ object Forwarder {
                 source = SOURCE_AREA,
                 chat = context.getString(R.string.area_log_chat),
                 sender = "",
-                text = context.getString(if (entering) R.string.area_arrived else R.string.area_left),
+                text = reason,
                 outcome = if (enabled) Outcome.AREA_ON else Outcome.AREA_OFF,
                 detail = "",
             )

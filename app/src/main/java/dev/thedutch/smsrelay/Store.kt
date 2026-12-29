@@ -93,11 +93,6 @@ class Store private constructor(context: Context) {
         get() = prefs.getBoolean("area_inside", false)
         set(value) = prefs.edit().putBoolean("area_inside", value).apply()
 
-    /** True while forwarding is on because the phone arrived in the area. */
-    var areaAuto: Boolean
-        get() = prefs.getBoolean("area_auto", false)
-        set(value) = prefs.edit().putBoolean("area_auto", value).apply()
-
     /** Whether the alert was registered with permission to work in the background. */
     var areaBackground: Boolean
         get() = prefs.getBoolean("area_background", false)
