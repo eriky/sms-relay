@@ -161,6 +161,9 @@ object Rules {
         return fitOneSms(plainSms(body(plain)))
     }
 
+    /** Puts a note behind an SMS, or returns null when that no longer fits in one SMS. */
+    fun withNote(sms: String, note: String): String? = "$sms $note".takeIf { fitsOneSms(it) }
+
     /**
      * Rewrites a text for SMS. A single character outside the SMS alphabet, such as an emoji,
      * leaves room for 70 characters instead of 160.

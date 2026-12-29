@@ -117,6 +117,23 @@ object Forwarder {
         )
     }
 
+    /** Sends the summary of [count] messages that came in while forwarding was off. */
+    @Synchronized
+    fun summary(context: Context, count: Int, overview: String) {
+        deliver(
+            context = context,
+            store = Store.get(context),
+            key = "",
+            source = SOURCE_OWN,
+            chat = context.getString(R.string.summary_title),
+            sender = "",
+            text = overview,
+            allowed = true,
+            filter = null,
+            body = { context.getString(R.string.sms_summary, count, it) },
+        )
+    }
+
     /** Notes in the history that the area switched forwarding on or off. */
     @Synchronized
     fun logArea(context: Context, reason: String, enabled: Boolean) {
@@ -176,27 +193,78 @@ object Forwarder {
                 key = key,
             )
         )
+        if (outcome == Outcome.LIMIT_REACHED) limitNotice(context, store)
         if (outcome != null) return
 
+        var sms = Rules.oneSms(text, body)
+        // The last SMS of the day shows it is the last when there is room, which saves an SMS.
+        val nth = store.sentToday() + 1
+        val noted = if (nth < store.dailyLimit) null
+        else Rules.withNote(sms, context.getString(R.string.sms_budget, nth, store.dailyLimit))
+        if (noted != null) {
+            sms = noted
+            store.limitNoticeGiven = true
+        }
         // Counted before sending, so a burst of notifications cannot slip past the limit
         // while the radio is busy. A send that fails is taken back off the count.
         val day = store.countSms()
         ForwardTile.refresh(context)
+        send(context, id, number, sms, day, notice = noted != null)
+    }
+
+    /**
+     * Tells the receiver that messages are being held back, unless the last SMS already showed
+     * that the budget is used up. This SMS comes on top of the daily limit.
+     */
+    private fun limitNotice(context: Context, store: Store) {
+        // A limit of zero means that nothing should be sent at all.
+        if (store.dailyLimit == 0 || store.limitNoticeGiven || !canSendSms(context)) return
+        store.limitNoticeGiven = true
+        val sms = context.getString(R.string.sms_limit_notice, store.dailyLimit)
+        val id = store.nextId()
+        store.addLog(
+            LogEntry(
+                id = id,
+                at = System.currentTimeMillis(),
+                source = SOURCE_OWN,
+                chat = context.getString(R.string.app_name),
+                sender = "",
+                text = sms,
+                outcome = Outcome.SENDING,
+                detail = "",
+            )
+        )
+        send(context, id, store.number, sms, countDay = null, notice = true)
+    }
+
+    /**
+     * Hands one SMS to the radio. [countDay] is the day it was counted on, or null when it does
+     * not count. [notice] is true when it tells the receiver that the limit is reached.
+     */
+    private fun send(context: Context, id: Long, number: String, sms: String, countDay: String?, notice: Boolean) {
         try {
             val sent = PendingIntent.getBroadcast(
                 context,
                 id.toInt(),
                 Intent(context, SmsResultReceiver::class.java)
                     .putExtra(EXTRA_LOG_ID, id)
-                    .putExtra(EXTRA_COUNT_DAY, day),
+                    .putExtra(EXTRA_COUNT_DAY, countDay)
+                    .putExtra(EXTRA_NOTICE, notice),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            smsManager(context).sendTextMessage(number, null, Rules.oneSms(text, body), sent, null)
+            smsManager(context).sendTextMessage(number, null, sms, sent, null)
         } catch (e: Exception) {
-            store.setOutcome(id, Outcome.FAILED, e.message ?: e.javaClass.simpleName)
-            store.uncountSms(day)
-            ForwardTile.refresh(context)
+            failed(context, id, e.message ?: e.javaClass.simpleName, countDay, notice)
         }
+    }
+
+    /** Nothing went out: it does not use up the daily limit, and its notice was not received. */
+    fun failed(context: Context, id: Long, detail: String, countDay: String?, notice: Boolean) {
+        val store = Store.get(context)
+        store.setOutcome(id, Outcome.FAILED, detail)
+        countDay?.let { store.uncountSms(it) }
+        if (notice) store.limitNoticeGiven = false
+        ForwardTile.refresh(context)
     }
 
     fun canSendSms(context: Context): Boolean =
@@ -210,9 +278,13 @@ object Forwarder {
 
     const val EXTRA_LOG_ID = "log_id"
     const val EXTRA_COUNT_DAY = "count_day"
+    const val EXTRA_NOTICE = "notice"
     const val FAILURE_PREFIX = "code:"
     const val SOURCE_CALL = "Call"
     const val SOURCE_AREA = "Area"
+
+    /** The app's own SMSes: the summary and the notice about the limit. */
+    const val SOURCE_OWN = "SMS Relay"
 }
 
 /** Receives the radio's verdict on one SMS and updates its log entry. */
@@ -220,15 +292,17 @@ class SmsResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getLongExtra(Forwarder.EXTRA_LOG_ID, -1)
         if (id < 0) return
-        val store = Store.get(context)
         if (resultCode == Activity.RESULT_OK) {
-            store.setOutcome(id, Outcome.SENT)
+            Store.get(context).setOutcome(id, Outcome.SENT)
             return
         }
         // Stored as a code, so the screen can show the reason in the phone's language.
-        store.setOutcome(id, Outcome.FAILED, "${Forwarder.FAILURE_PREFIX}$resultCode")
-        // Nothing went out, so it does not use up the daily limit.
-        intent.getStringExtra(Forwarder.EXTRA_COUNT_DAY)?.let { store.uncountSms(it) }
-        ForwardTile.refresh(context)
+        Forwarder.failed(
+            context,
+            id,
+            "${Forwarder.FAILURE_PREFIX}$resultCode",
+            intent.getStringExtra(Forwarder.EXTRA_COUNT_DAY),
+            intent.getBooleanExtra(Forwarder.EXTRA_NOTICE, false),
+        )
     }
 }

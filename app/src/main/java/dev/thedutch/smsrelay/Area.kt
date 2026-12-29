@@ -99,11 +99,14 @@ object Area {
     /** [reason] is what the history says if this switches forwarding on or off. */
     private fun apply(context: Context, entering: Boolean, reason: Int) {
         val store = Store.get(context)
+        val switched = store.enabled != entering
         store.areaInside = entering
-        if (store.enabled == entering) return
-        store.enabled = entering
-        Forwarder.logArea(context, context.getString(reason), entering)
-        ForwardTile.refresh(context)
+        if (switched) {
+            store.enabled = entering
+            Forwarder.logArea(context, context.getString(reason), entering)
+            ForwardTile.refresh(context)
+        }
+        if (entering) ArrivalSummary.arrived(context, switched)
     }
 
     /** Finds where the phone is now, once. Calls [done] with null when that fails. */

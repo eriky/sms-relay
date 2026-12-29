@@ -15,8 +15,8 @@ SMS Relay forwards the notifications you choose from your Android phone as SMS t
 - Lets you add someone by name who rarely writes, so their first message gets through too.
 - Filters out notifications that contain words you pick.
 - Forwards missed calls with the caller's number, so you can call back.
-- Stops at a daily limit, so the number of SMS stays small. The default is 5.
-- Can switch on by itself when the phone is at a place you set, such as home, and off again when it leaves.
+- Stops at a daily limit, so the number of SMS stays small. The default is 5, and the last SMS of the day ends with "[SMS budget 5/5]".
+- Can switch on by itself when the phone is at a place you set, such as home, and off again when it leaves. It can then send one SMS with who wrote or called while it was off.
 - Has a Quick Settings tile to pause and resume forwarding.
 - Shows under History what came in and what happened to it.
 
